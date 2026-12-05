@@ -1125,11 +1125,21 @@ app.post('/admin/posts', authOnly, csrfProtection, upload.single('cover_image'),
   const safeBilibili = sanitizeUrl(bilibili_embed);
   const cleanTags = normalizeTags(tags);
 
+  // 上传失败清理：删除已落盘封面，避免孤儿文件
+  const cleanupCover = () => {
+    if (req.file) {
+      fs.unlink(req.file.path, () => {});
+      req.file = null;
+    }
+  };
+
   // 必填校验：非字符串字段已被丢弃，这里拦住空标题/空正文，避免空数据入库
   if (!title) {
+    cleanupCover();
     return res.redirect('/admin/posts/new?err=' + encodeURIComponent(i18n.t(currentLang, 'posts.err.titleRequired')));
   }
   if (!content.trim()) {
+    cleanupCover();
     return res.redirect('/admin/posts/new?err=' + encodeURIComponent(i18n.t(currentLang, 'posts.err.contentRequired')));
   }
 
@@ -1143,6 +1153,7 @@ app.post('/admin/posts', authOnly, csrfProtection, upload.single('cover_image'),
     [title, finalSlug, content, cleanTags, cover_image, safeBilibili, now, now],
     function(err) {
       if (err) {
+        cleanupCover();
         console.error(err);
         if (err.code === 'SQLITE_CONSTRAINT') {
           return res.redirect('/admin/posts/new?err=' + encodeURIComponent(i18n.t(currentLang, 'posts.err.slugTaken')));
@@ -1173,11 +1184,20 @@ app.post('/admin/posts/:id', authOnly, csrfProtection, upload.single('cover_imag
     const safeBilibili = sanitizeUrl(bilibili_embed);
     const cleanTags = normalizeTags(tags);
 
+    // 上传失败清理：删除已落盘封面，避免孤儿文件
+    const cleanupCover = () => {
+      if (req.file) {
+        fs.unlink(req.file.path, () => {});
+        req.file = null;
+      }
+    };
+
     const sets = [];
     const params = [];
 
     if (has('title')) {
       if (!title) {
+        cleanupCover();
         return res.redirect(`/admin/posts/edit/${req.params.id}?err=` + encodeURIComponent(i18n.t(currentLang, 'posts.err.titleRequired')));
       }
       sets.push('title=?'); params.push(title);
@@ -1188,6 +1208,7 @@ app.post('/admin/posts/:id', authOnly, csrfProtection, upload.single('cover_imag
     }
     if (has('content')) {
       if (!content.trim()) {
+        cleanupCover();
         return res.redirect(`/admin/posts/edit/${req.params.id}?err=` + encodeURIComponent(i18n.t(currentLang, 'posts.err.contentRequired')));
       }
       sets.push('content=?'); params.push(content);
@@ -1211,6 +1232,7 @@ app.post('/admin/posts/:id', authOnly, csrfProtection, upload.single('cover_imag
       [...params, req.params.id],
       function(err) {
         if (err) {
+          cleanupCover();
           console.error(err);
           if (err.code === 'SQLITE_CONSTRAINT') {
             return res.redirect(`/admin/posts/edit/${req.params.id}?err=` + encodeURIComponent(i18n.t(currentLang, 'posts.err.slugTaken')));
@@ -1504,6 +1526,8 @@ function handleSettingImage(field, column) {
     db.run(`UPDATE settings SET ${column} = ? WHERE id = 1`, [url], (err) => {
       if (err) {
         console.error(`[${field}] 保存失败:`, err.message);
+        // 入库失败：删除刚上传的文件，避免孤儿文件
+        fs.unlink(req.file.path, () => {});
         return res.redirect('/admin/settings?err=' + encodeURIComponent(i18n.t(currentLang, 'admin.settings.err.saveFailed')));
       }
       loadSiteSettings(() => {

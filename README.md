@@ -72,6 +72,7 @@ In an era where deploying a blog often requires going to the cloud, buying DDoS 
 - **Application Layer Protection**: `helmet` + `csurf` (CSRF Token) + `express-rate-limit` (Login rate limiting) + `DOMPurify` (Input sanitization).
 - **Password Security**: `scrypt` salted hash, constant-time comparison.
 - **Upload Security**: `multer` whitelist validation for MIME and extensions, limits on size and field count. **CSRF validation runs before `multer`** on every upload route, so a request without a valid token is rejected before anything touches the disk.
+- **Upload Failure Cleanup**: if validation or DB persistence fails after a file has landed on disk, the file is unlinked immediately (article covers and site logo/avatar), preventing orphan files from accumulating.
 - **Settings Concurrency Guard**: the Homepage settings form carries a snapshot (`bannerVersion`) of the stored banner configuration. If it no longer matches, the save is rejected with a "page is out of date" message instead of overwriting newer data — a stale browser tab can no longer wipe or clobber the banner list.
 - **Reverse Proxy Friendly**: `trust proxy` enabled to correctly identify `X-Forwarded-For`.
 
@@ -439,6 +440,12 @@ node -e "const a=Object.keys(require('./lib/i18n/zh.js')),b=Object.keys(require(
 **Contribution flow**: fork → create a branch → add or update the language file → open a PR against `main`, stating the language and how complete the translation is.
 
 ## Changelog
+
+### Unreleased — 2026-12-05
+
+**Security**
+
+- Upload cleanup: article create/update and site logo/avatar uploads now delete the landed file when validation or DB persistence fails, preventing orphan files from accumulating.
 
 ### v1.2.0 — 2026-11-21
 
