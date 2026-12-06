@@ -68,12 +68,12 @@
 ## 安全设计（core 中已实现）
 
 - **严格内容安全策略（CSP）**：全站同源脚本（`script-src 'self'`），禁止内联 JS；唯一的防闪烁内联脚本以 **SHA-256 哈希指纹放行**，从根源收敛 XSS 面。
-- **应用层防护**：`helmet` + `csurf`（CSRF Token）+ `express-rate-limit`（登录限流）+ `DOMPurify` 输入清洗。
+- **应用层防护**：`helmet` + `csrf-sync`（CSRF Token）+ `express-rate-limit`（登录限流）+ `DOMPurify` 输入清洗。
 - **密码安全**：`scrypt` 加盐哈希、恒定时间比较。
 - **上传安全**：`multer` 白名单校验 MIME 与扩展名，限制大小与字段数量；所有上传路由的 **CSRF 校验前置于 `multer`**，未携带合法 token 的请求在落盘之前即被拒绝。
 - **上传失败回收**：文件落盘后若校验或入库失败，立即删除已落盘文件（文章封面、站点 Logo/头像），避免孤儿文件堆积。
 - **设置并发保护**：「首页设置」表单会携带 Banner 配置的版本快照（`bannerVersion`），与库中当前值不一致时拒绝保存并提示「页面数据已过期」，避免早先打开、未刷新的旧页面覆盖甚至清空最新 Banner。
-- **反向代理友好**：已开启 `trust proxy`，正确识别 `X-Forwarded-For`。
+- **反向代理友好**：默认不信任代理头。在 `.env` 设置 `TRUST_PROXY=1` 后开启 `trust proxy`，正确识别 `X-Forwarded-For`。
 
 ## core 功能
 
@@ -105,7 +105,7 @@
 | 编辑器 | EasyMDE（已本地化） |
 | 上传 | multer |
 | 会话 | express-session + session-file-store |
-| 安全 | helmet + csurf + express-rate-limit + DOMPurify |
+| 安全 | helmet + csrf-sync + express-rate-limit + DOMPurify |
 | 静态导出 | `scripts/export.js` + EJS |
 
 ## 目录结构
@@ -172,7 +172,7 @@ npm start
 
 首次启动会自动创建 `db/`、`sessions/`、`public/uploads/`、`public/_tmp/` 目录和默认管理员：
 - 若 `.env` 中配置了 `ADMIN_PASSWORD`，使用该密码；
-- 否则随机生成一个初始密码并打印在启动日志中。
+- 否则随机生成一个初始密码：交互式终端（TTY）下打印到启动日志；非交互环境（Docker / systemd）下写入 `db/.initial-admin-password`（权限 600），避免密码留在日志里。
 
 ## 配置说明
 
@@ -185,6 +185,7 @@ npm start
 | `SESSION_SECRET` | 会话密钥，必填 |
 | `ADMIN_USERNAME` | 初始管理员用户名（仅首次启动生效） |
 | `ADMIN_PASSWORD` | 初始管理员密码（仅首次启动生效，留空则随机生成） |
+| `TRUST_PROXY` | 反向代理层数（默认关闭；Nginx / Cloudflare Tunnel 部署时设为 `1`） |
 
 > `NODE_ENV=production` 时 Cookie 只在 HTTPS 下发送，本地 http 调试请使用 `development`。
 
@@ -217,7 +218,8 @@ docker run -d --name myblog -p 3000:3000 \
 
 - 容器监听 `0.0.0.0`，**不要**把 `HOST` 覆盖为 `127.0.0.1`，否则端口映射无法访问。
 - 镜像以非特权用户 `node`（uid 1000）运行。若不用命名卷而改用宿主目录挂载，请先 `chown 1000:1000`。
-- 首次启动的默认管理员账号会打印在 `docker compose logs -f myblog` 中。
+- 首次启动的默认管理员密码写入容器内 `db/.initial-admin-password`（权限 600）。非 TTY 环境不会打印到容器日志，查看方式：
+  `docker compose exec myblog cat db/.initial-admin-password`
 
 ### 方案 B —— systemd + Nginx（手动）
 
@@ -327,7 +329,7 @@ sudo journalctl -u myblog-core -n 30 --no-pager
 - **本机登录正常，经 Nginx 后登录不上** —— Cookie 带 `Secure` 而站点走的是 http。改用 HTTPS，或临时切到 `NODE_ENV=development`。
 - **Nginx 返回 502** —— 服务没起来，或 `.env` 里的 `HOST`/`PORT` 与 `proxy_pass` 不一致。
 - **上传报 500** —— `public/uploads/` 对服务运行用户不可写。
-- **日志里的访客 IP 不对** —— 没有透传 `X-Forwarded-For`；应用已开启 `trust proxy`，依赖这个头。
+- **日志里的访客 IP 不对** —— 没有透传 `X-Forwarded-For`，或未在 `.env` 设置 `TRUST_PROXY=1`。应用默认不信任代理头，需显式配置 `TRUST_PROXY`（反代层数）后才会识别该头。
 
 ## 数据库备份
 

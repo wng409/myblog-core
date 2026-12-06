@@ -69,12 +69,12 @@ In an era where deploying a blog often requires going to the cloud, buying DDoS 
 ## Security Design (Implemented in core)
 
 - **Strict Content Security Policy (CSP)**: Same-origin scripts (`script-src 'self'`), blocking inline JS. The only anti-FOUC inline script is whitelisted using a **SHA-256 hash fingerprint**, minimizing XSS surface.
-- **Application Layer Protection**: `helmet` + `csurf` (CSRF Token) + `express-rate-limit` (Login rate limiting) + `DOMPurify` (Input sanitization).
+- **Application Layer Protection**: `helmet` + `csrf-sync` (CSRF Token) + `express-rate-limit` (Login rate limiting) + `DOMPurify` (Input sanitization).
 - **Password Security**: `scrypt` salted hash, constant-time comparison.
 - **Upload Security**: `multer` whitelist validation for MIME and extensions, limits on size and field count. **CSRF validation runs before `multer`** on every upload route, so a request without a valid token is rejected before anything touches the disk.
 - **Upload Failure Cleanup**: if validation or DB persistence fails after a file has landed on disk, the file is unlinked immediately (article covers and site logo/avatar), preventing orphan files from accumulating.
 - **Settings Concurrency Guard**: the Homepage settings form carries a snapshot (`bannerVersion`) of the stored banner configuration. If it no longer matches, the save is rejected with a "page is out of date" message instead of overwriting newer data — a stale browser tab can no longer wipe or clobber the banner list.
-- **Reverse Proxy Friendly**: `trust proxy` enabled to correctly identify `X-Forwarded-For`.
+- **Reverse Proxy Friendly**: Trust proxy is disabled by default. Enable it by setting `TRUST_PROXY=1` in `.env` to correctly identify `X-Forwarded-For`.
 
 ## Core Features
 
@@ -106,7 +106,7 @@ In an era where deploying a blog often requires going to the cloud, buying DDoS 
 | Editor | EasyMDE (Localized) |
 | Upload | multer |
 | Session | express-session + session-file-store |
-| Security | helmet + csurf + express-rate-limit + DOMPurify |
+| Security | helmet + csrf-sync + express-rate-limit + DOMPurify |
 | Static export | `scripts/export.js` + EJS |
 
 ## Directory Structure
@@ -173,7 +173,7 @@ Visit frontend at `http://127.0.0.1:3000`, admin at `http://127.0.0.1:3000/admin
 
 On first launch, `db/`, `sessions/`, `public/uploads/`, and `public/_tmp/` directories are auto-created, and a default admin is initialized:
 - If `ADMIN_PASSWORD` is configured in `.env`, use that password;
-- Otherwise, a random initial password is generated and printed in the startup log.
+- Otherwise, a random initial password is generated: on an interactive TTY it is printed to the startup log; in non-interactive environments (Docker / systemd) it is written to `db/.initial-admin-password` (mode 600), so the secret stays out of the logs.
 
 ## Configuration
 
@@ -186,6 +186,7 @@ On first launch, `db/`, `sessions/`, `public/uploads/`, and `public/_tmp/` direc
 | `SESSION_SECRET` | Session secret, required |
 | `ADMIN_USERNAME` | Initial admin username (only effective on first launch) |
 | `ADMIN_PASSWORD` | Initial admin password (only effective on first launch) |
+| `TRUST_PROXY` | Reverse proxy hop count (disabled by default; set to `1` for Nginx / Cloudflare Tunnel) |
 
 > When `NODE_ENV=production`, cookies are only sent over HTTPS. Use `development` for local HTTP debugging.
 
@@ -218,7 +219,8 @@ Notes:
 
 - The container binds `0.0.0.0`; never override `HOST` with `127.0.0.1`, or the port mapping will not reach the app.
 - The image runs as the unprivileged `node` user (uid 1000). If you bind-mount host directories instead of named volumes, `chown 1000:1000` them first.
-- Initial admin credentials are printed in `docker compose logs -f myblog` on first start.
+- The initial admin password is written to `db/.initial-admin-password` (mode 600) inside the container. In non-TTY environments it is not printed to container logs; view it with:
+  `docker compose exec myblog cat db/.initial-admin-password`
 
 ### Option B — systemd + Nginx (manual)
 
@@ -328,7 +330,7 @@ sudo journalctl -u myblog-core -n 30 --no-pager
 - **Login works locally but not behind Nginx** — cookies are `Secure` while the site is served over plain HTTP. Use HTTPS, or switch to `NODE_ENV=development` for a quick trial.
 - **Nginx returns 502** — the service is down, or `HOST`/`PORT` in `.env` do not match `proxy_pass`.
 - **Uploads fail with 500** — `public/uploads/` is not writable by the service user.
-- **Client IPs in logs look wrong** — `X-Forwarded-For` is not passed through; the app runs with `trust proxy` enabled and relies on it.
+- **Client IPs in logs look wrong** — `X-Forwarded-For` is not passed through, or `TRUST_PROXY=1` is not set in `.env`. The app distrusts proxy headers by default; it only honors them after `TRUST_PROXY` is explicitly configured.
 
 ## Database Backup
 

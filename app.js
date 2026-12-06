@@ -609,7 +609,10 @@ function asString(v, max) {
   return (max && s.length > max) ? s.slice(0, max) : s;
 }
 
-app.use((req, res, next) => {
+// 全局 body 清洗：非字符串字段丢弃、字符串统一走 DOMPurify（skip 名单除外）。
+// 注意：multipart 请求在 multer 解析前 req.body 为空，故每个上传路由必须在
+// verifyImageMagic 之后显式挂载 sanitizeBody，避免只靠中间件顺序。
+function sanitizeBody(req, res, next) {
   if (req.body && typeof req.body === 'object') {
     Object.keys(req.body).forEach(key => {
       if (SKIP_SANITIZE_KEYS.has(key)) return;
@@ -622,7 +625,10 @@ app.use((req, res, next) => {
     });
   }
   next();
-});
+}
+
+// URL-encoded / JSON 请求（body 已被 express.json/urlencoded 解析）
+app.use(sanitizeBody);
 
 // ========== 文件上传 ==========
 const MIME_TO_EXT = {
@@ -718,7 +724,7 @@ function fileUrl(file) {
 }
 
 // ========== 编辑器图片上传 ==========
-app.post('/admin/upload/image', authOnly, csrfProtection, upload.single('image'), verifyImageMagic, (req, res) => {
+app.post('/admin/upload/image', authOnly, csrfProtection, upload.single('image'), verifyImageMagic, sanitizeBody, (req, res) => {
   if (!req.file) return res.status(400).json({ error: i18n.t(currentLang, 'admin.upload.err.noFile') });
   const url = fileUrl(req.file);
   logAction(req, 'upload_image', url);
@@ -749,7 +755,12 @@ const getPostById = (id, cb) => db.get('SELECT * FROM posts WHERE id = ? AND del
 const getSetting = (cb) => db.get('SELECT * FROM settings WHERE id = 1', cb);
 // 标签池缓存：60s 内复用；文章增删改后主动失效
 let allTagsCache = { at: 0, data: null };
-function invalidateAllTagsCache() { allTagsCache = { at: 0, data: null }; }
+// 标签统计缓存：60s 内复用；与 allTagsCache 同步失效
+let allTagStatsCache = { at: 0, data: null };
+function invalidateAllTagsCache() {
+  allTagsCache = { at: 0, data: null };
+  allTagStatsCache = { at: 0, data: null };
+}
 const getAllTags = (cb) => {
   if (allTagsCache.data && Date.now() - allTagsCache.at < 60000) {
     return cb(null, allTagsCache.data.slice());
@@ -763,6 +774,23 @@ const getAllTags = (cb) => {
     const list = Array.from(tagSet);
     allTagsCache = { at: Date.now(), data: list };
     cb(null, list.slice());
+  });
+};
+// 标签统计（带 60s 缓存）：首页热门标签复用，避免每次请求全表扫描 tags
+const getTagStats = (cb) => {
+  if (allTagStatsCache.data && Date.now() - allTagStatsCache.at < 60000) {
+    return cb(null, allTagStatsCache.data.slice());
+  }
+  db.all('SELECT tags FROM posts WHERE deleted_at IS NULL', (err, rows) => {
+    if (err) return cb(err);
+    const counter = new Map();
+    (rows || []).forEach(row => {
+      parseTags(row.tags).forEach(t => counter.set(t, (counter.get(t) || 0) + 1));
+    });
+    const stats = Array.from(counter, ([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    allTagStatsCache = { at: Date.now(), data: stats };
+    cb(null, stats.slice());
   });
 };
 const getTrashPosts = (cb) => db.all(`SELECT ${POST_LIST_FIELDS}, deleted_at FROM posts WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC`, cb);
@@ -790,27 +818,22 @@ app.get('/', (req, res) => {
         latestPosts.forEach(p => { p.tagList = parseTags(p.tags); });
 
         const finish = (bannerPosts) => {
-          db.get('SELECT COUNT(*) AS total FROM posts WHERE deleted_at IS NULL', (err2, statRow) => {
-            if (err2) statRow = { total: 0 };
-            db.all('SELECT tags FROM posts WHERE deleted_at IS NULL', (err3, tagRows) => {
-              const counter = new Map();
-              (tagRows || []).forEach(row => {
-                parseTags(row.tags).forEach(t => counter.set(t, (counter.get(t) || 0) + 1));
-              });
-              const tagStats = Array.from(counter, ([name, count]) => ({ name, count }))
-                .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+db.get('SELECT COUNT(*) AS total FROM posts WHERE deleted_at IS NULL', (err2, statRow) => {
+              if (err2) statRow = { total: 0 };
+              getTagStats((err3, tagStats) => {
+                if (err3) tagStats = [];
 
-              res.render('index', {
-                titleKey: 'nav.home',
-                bannerPosts,
-                featuredPosts,
-                latestPosts,
-                stats: { posts: statRow ? statRow.total : 0, tags: counter.size },
-                tagStats,
-                darkMode: (req.session && req.session.darkMode) || false
+                res.render('index', {
+                  titleKey: 'nav.home',
+                  bannerPosts,
+                  featuredPosts,
+                  latestPosts,
+                  stats: { posts: statRow ? statRow.total : 0, tags: tagStats.length },
+                  tagStats,
+                  darkMode: (req.session && req.session.darkMode) || false
+                });
               });
             });
-          });
         };
 
         let bannerPosts = [];
@@ -1112,7 +1135,7 @@ app.get('/admin/posts/edit/:id', authOnly, csrfProtection, (req, res) => {
   });
 });
 
-app.post('/admin/posts', authOnly, csrfProtection, upload.single('cover_image'), verifyImageMagic, (req, res) => {
+app.post('/admin/posts', authOnly, csrfProtection, upload.single('cover_image'), verifyImageMagic, sanitizeBody, (req, res) => {
   // 标题保留原文（全局中间件已跳过 title）；其余字段已由全局清洗处理
   const title = sanitizePlainText(asString(req.body.title, 200));
   const slug = asString(req.body.slug, 80);
@@ -1167,7 +1190,7 @@ app.post('/admin/posts', authOnly, csrfProtection, upload.single('cover_image'),
   );
 });
 
-app.post('/admin/posts/:id', authOnly, csrfProtection, upload.single('cover_image'), verifyImageMagic, (req, res) => {
+app.post('/admin/posts/:id', authOnly, csrfProtection, upload.single('cover_image'), verifyImageMagic, sanitizeBody, (req, res) => {
   getPostById(req.params.id, (err, oldPost) => {
     if (err || !oldPost) return res.status(404).send(i18n.t(currentLang, 'posts.err.notFound'));
 
@@ -1489,7 +1512,7 @@ const siteFormUpload = upload.fields([
 ]);
 
 // csrfProtection 必须放在 multer 之前：未通过 CSRF 校验的请求不应先落盘
-app.post('/admin/settings/site', authOnly, csrfProtection, siteFormUpload, verifyImageMagic, (req, res) => {
+app.post('/admin/settings/site', authOnly, csrfProtection, siteFormUpload, verifyImageMagic, sanitizeBody, (req, res) => {
   const sets = [], vals = [];
   // 大表单中的图片文件（若已选择则覆盖对应字段）
   const logoFile = req.files && req.files.site_logo_file && req.files.site_logo_file[0];
@@ -1539,8 +1562,8 @@ function handleSettingImage(field, column) {
 }
 
 // 同上：csrfProtection 在 multer 之前
-app.post('/admin/settings/upload-logo', authOnly, csrfProtection, upload.single('logo'), verifyImageMagic, handleSettingImage('upload_logo', 'site_logo'));
-app.post('/admin/settings/upload-avatar', authOnly, csrfProtection, upload.single('avatar'), verifyImageMagic, handleSettingImage('upload_avatar', 'about_avatar'));
+app.post('/admin/settings/upload-logo', authOnly, csrfProtection, upload.single('logo'), verifyImageMagic, sanitizeBody, handleSettingImage('upload_logo', 'site_logo'));
+app.post('/admin/settings/upload-avatar', authOnly, csrfProtection, upload.single('avatar'), verifyImageMagic, sanitizeBody, handleSettingImage('upload_avatar', 'about_avatar'));
 
 // ============================================================
 // 静态站导出（一键生成 / 打包下载）
@@ -1852,7 +1875,10 @@ process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
 process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 process.on('uncaughtException', (err) => {
   console.error('[uncaughtException]', err);
+  // 进程状态可能已不一致，记录后优雅退出，由 systemd / Docker 重启拉起
+  gracefulShutdown('uncaughtException');
 });
 process.on('unhandledRejection', (err) => {
   console.error('[unhandledRejection]', err);
+  gracefulShutdown('unhandledRejection');
 });
