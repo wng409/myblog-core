@@ -93,6 +93,7 @@ In an era where deploying a blog often requires going to the cloud, buying DDoS 
 - Profile: Modify username (including the built-in `admin` account) and password
 - Internationalization: Switch the site language (Simplified Chinese / English / Classical Chinese / Martian) in Homepage settings
 - Static export: `npm run export` renders a public `dist/` site from `scripts/export.js`
+- Shared UI foundation: HarmonyOS-style native dialog / toast, capsule pagination, unified admin buttons and forms, editor back / action-bar skeleton, filter tabs and dark-mode adaptations (synced from the main site without private business logic)
 
 ## Tech Stack
 
@@ -442,6 +443,23 @@ node -e "const a=Object.keys(require('./lib/i18n/zh.js')),b=Object.keys(require(
 **Contribution flow**: fork → create a branch → add or update the language file → open a PR against `main`, stating the language and how complete the translation is.
 
 ## Changelog
+
+### Unreleased — 2026-12-12
+
+**UI foundation (synced from the main site, business logic removed)**
+
+- `public/js/hm-ui.js` moved to a native `<dialog>` implementation, with toast bridging, safe external-link checks and a fallback when `<dialog>` is unsupported; dialogs now use the icon-free frosted-glass visual in `public/css/hm-ui.css`.
+- Pagination is now capsule-shaped across the site with light/dark palettes and narrow-screen wrapping; dark mode explicitly covers the real DOM (`ul > li > a/span`).
+- Admin buttons follow a unified 36px capsule spec. Form controls use a 12px radius, borderless `var(--surface-alt)` surface and a 3px brand-colour focus glow.
+- Synced the generic editor skeleton: `.ed-page` / `.ed-header` / `.ed-card`, the capsule `.ed-back` button, the sticky frosted `.ed-actions` bar and `.ed-btn-primary` / `.ed-btn-cancel`.
+- Added capsule filter tabs (`.comment-tabs` / `.filter-tab.active`) and `.dark` adaptations for inputs, textareas and selects (translucent background, border and focus highlight).
+- No private main-site features were included (multi-user, status monitor, moments, custom pages, backup scripts or personal data).
+
+**Site settings fix**
+
+- Social links are now written to the hidden field in real time, fixing links being cleared on submit. The server keeps the previous value when the hidden field is empty or submitted links are all rejected by the safety rules; intentionally removing all links still clears them.
+- Social URLs now accept `http://` and scheme-less input (normalised to `https://`); unsafe-character filtering is unchanged.
+- Adjusted the social row widths: the type selector is fixed at 120px and the URL input takes the remaining space; both still stack on mobile.
 
 ### v1.2.1 — 2026-12-05
 

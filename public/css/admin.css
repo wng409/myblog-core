@@ -187,18 +187,101 @@
 .protected { color: var(--text-faint); font-size: 0.85rem; }
 .hint { color: var(--text-faint); font-size: 0.85rem; margin-top: 4px; }
 
-.pagination { display: flex; gap: 8px; justify-content: center; margin-top: 20px; }
+/* ============================================================
+   分页器 (翻页按钮与次按钮样式一致)
+   ============================================================ */
+.pagination {
+  display: flex !important;
+  gap: 10px !important;
+  justify-content: center !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  max-width: 100% !important;
+  margin-top: 24px !important;
+  border: none !important;
+}
+
 .pagination a,
 .pagination span {
-  padding: 8px 14px;
-  border: 1px solid var(--hw-border);
-  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 18px;
   text-decoration: none;
-  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+  max-width: 100%;
+  background: var(--admin-bg-card);
+  color: var(--admin-text-primary);
+  border: 1px solid var(--hw-border, #e5e7eb);
 }
-.pagination a:hover { background: var(--hw-light-gray); }
-.pagination .current { background: var(--hw-red); color: #fff; border-color: var(--hw-red); }
-.pagination .disabled { color: var(--text-faint); pointer-events: none; }
+
+.pagination a:hover {
+  background: var(--surface-alt) !important;
+  color: var(--admin-text-primary) !important;
+}
+
+.pagination .current {
+  background: var(--hw-red, var(--brand-color)) !important;
+  color: var(--hw-white) !important;
+  font-weight: 600 !important;
+  border: 1px solid transparent !important;
+}
+
+.pagination .disabled {
+  background: var(--surface-alt) !important;
+  color: var(--admin-disabled) !important;
+  border-color: var(--hw-border) !important;
+  pointer-events: none !important;
+}
+
+@media (max-width: 380px) {
+  .pagination { gap: 8px !important; }
+  .pagination a,
+  .pagination span {
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 17px;
+    font-size: 12.5px;
+  }
+}
+
+.dark .btn-secondary {
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+/* 分页器暗色强制覆盖：真实 DOM 是 ul.pagination > li > a.page-btn / span.page-num */
+.dark .pagination > li > a,
+.dark .pagination > li > span,
+.dark .pagination > li > .page-btn,
+.dark .pagination > li > .page-num {
+  background: var(--admin-bg-input, #2a2a2a) !important;
+  color: var(--admin-text-secondary, #aaa) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.dark .pagination > li > .page-num.active,
+.dark .pagination > li > .current {
+  background: var(--primary, var(--hw-red)) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+.dark .pagination > li > .page-btn.disabled {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--admin-text-tertiary, #666) !important;
+  border-color: transparent !important;
+  pointer-events: none !important;
+}
+
+.dark .pagination > li > a:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: var(--admin-text-primary, #fff) !important;
+}
 
 /* ============================================================
    6. 通用表单
@@ -294,52 +377,131 @@
 .badge-inactive { background: var(--admin-disabled); color: #fff; }
 
 /* ============================================================
-   10. Login 页
+   10. Login 页 (鸿蒙毛玻璃极简版)
    ============================================================ */
 .admin-login {
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 100vh;
-  background: var(--hw-light-gray);
+  background-color: var(--hw-light-gray, #f2f3f5);
+  margin: 0;
 }
+
 .login-box {
-  background: var(--card-bg);
-  padding: 40px;
-  border-radius: 12px;
-  box-shadow: var(--shadow);
-  width: 380px;
-  border: 1px solid var(--hw-border);
-}
-.login-box h1 { text-align: center; color: var(--hw-red); margin-bottom: 6px; font-size: 1.8rem; }
-.login-box .subtitle { text-align: center; color: var(--hw-medium-gray); font-size: 0.85rem; margin-bottom: 24px; }
-.login-box input {
   width: 100%;
-  padding: 12px;
-  border: 1px solid var(--hw-border);
-  border-radius: 6px;
-  margin-bottom: 14px;
-  font-size: 1rem;
-  transition: border-color 0.2s;
-  background: var(--card-bg);
-  color: var(--text);
+  max-width: 380px;
+  padding: 24px 28px 24px;
+  background: rgba(255, 255, 255, 0.75);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 24px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.02);
+  text-align: center;
   box-sizing: border-box;
+  animation: card-in 400ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
-.login-box input:focus { outline: none; border-color: var(--hw-red); }
+
+.login-box h1 {
+  margin: 0 0 6px !important;
+  color: var(--brand-color, #e60012);
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+.login-box .subtitle {
+  margin: 0 0 20px !important;
+  color: var(--text-faint);
+  font-size: 0.95rem;
+}
+
+.login-box .error {
+  color: var(--admin-danger, #e60012);
+  text-align: center;
+  margin-bottom: 8px;
+  font-size: 0.95rem;
+  min-height: 0 !important;
+  line-height: 1.5;
+}
+
+.login-box form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.login-box input {
+  display: block !important;
+  width: 100% !important;
+  height: 48px !important;
+  padding: 0 16px !important;
+  background-color: var(--surface-alt, #f1f3f5) !important;
+  border: 1px solid transparent !important;
+  border-radius: 12px !important;
+  font-size: 15px !important;
+  color: var(--text) !important;
+  font-family: inherit;
+  outline: none !important;
+  box-sizing: border-box !important;
+  transition: all 0.25s ease;
+  margin: 0 !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+}
+
+.login-box input::placeholder {
+  color: var(--text-faint);
+  opacity: 0.8;
+}
+
+.login-box input:focus {
+  background-color: var(--admin-bg-card) !important;
+  border-color: var(--brand-color, #e60012) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-color, #e60012) 15%, transparent) !important;
+}
+
 .login-box button {
-  width: 100%;
-  padding: 12px;
-  background: var(--hw-red);
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  font-size: 1rem;
+  display: block !important;
+  width: 100% !important;
+  height: 48px !important;
+  margin: 4px 0 0 0 !important;
+  background: var(--brand-color, #e60012) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 24px !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  font-family: inherit;
   cursor: pointer;
+  transition: transform 0.12s ease, filter 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+  padding: 0 !important;
 }
-.login-box button:hover { background: var(--hw-red-dark); }
-.login-box button:disabled { background: var(--admin-disabled); cursor: not-allowed; }
-.login-box .error { color: var(--hw-red); text-align: center; margin-bottom: 12px; font-size: 0.95rem; min-height: 1.2em; }
-.login-box .footer-tip { text-align: center; color: var(--text-faint); font-size: 0.75rem; margin-top: 16px; }
+
+.login-box button:hover { filter: brightness(0.9); }
+.login-box button:active { transform: scale(0.97); }
+.login-box button:disabled { background: var(--admin-disabled) !important; cursor: not-allowed; }
+
+.login-box .footer-tip {
+  text-align: center;
+  color: var(--text-faint);
+  font-size: 0.75rem;
+  margin-top: 12px !important;
+}
+
+@keyframes card-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.dark .admin-login { background-color: #121212; }
+.dark .login-box {
+  background: rgba(30, 30, 30, 0.75);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.dark .login-box input { background-color: rgba(255, 255, 255, 0.05) !important; }
+.dark .login-box input:focus { background-color: rgba(255, 255, 255, 0.1) !important; }
 
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
@@ -1891,8 +2053,12 @@ input[type="color"] {
 }
 .social-row:hover { background: var(--admin-bg-input); border-color: var(--border-strong); }
 .social-row .social-icon { flex: none; width: 20px; text-align: center; color: var(--admin-text-secondary); }
-.social-row .social-type { flex: none; width: 132px; }
-.social-row .social-url { flex: 1; min-width: 0; }
+.social-row .social-type { flex: none; width: 120px; }
+/* 可见的自定义下拉才是占位的那个，原生 select 是隐藏的 */
+.social-row .hm-select-container { flex: 0 0 120px; width: 120px; min-width: 0; }
+.social-row .hm-select-trigger { height: 40px; padding: 0 12px; border-radius: var(--admin-radius-input); }
+/* URL 输入框吃掉剩余空间，避免被下拉挤成一个小方块 */
+.social-row .social-url { flex: 1 1 auto; width: auto; min-width: 0; }
 
 /* ---------- 吸底保存条（毛玻璃）---------- */
 .settings-savebar {
@@ -1913,7 +2079,8 @@ input[type="color"] {
   .setting-info { flex: none; max-width: 100%; }
   .settings-savebar { bottom: 12px; padding: 12px 16px; border-radius: 12px; }
   .social-row { flex-wrap: wrap; }
-  .social-row .social-type, .social-row .social-url { width: 100%; }
+  .social-row .hm-select-container { flex: 1 1 100%; width: 100%; }
+  .social-row .social-type, .social-row .social-url { flex: 1 1 100%; width: 100%; }
 }
 
 /* ============================================================
@@ -2389,3 +2556,481 @@ input[type="color"] {
 }
 .admin-pagination .page-btn:hover { background: var(--surface-muted, #f3f4f6); border-color: var(--brand-color, #e60012); }
 .admin-pagination .page-info { font-size: 13px; color: var(--text-faint, #8f959e); }
+
+/* ============================================================
+   同步自 myblog v6.0.1：后台按钮样式（覆盖旧版定义）
+   ============================================================ */
+
+/* 全站后台按钮：36px 胶囊、统一手感 */
+.btn,
+.btn-primary,
+.btn-submit,
+.btn-secondary {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 36px !important;
+  padding: 0 20px !important;
+  min-width: 80px !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  font-family: inherit !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  box-sizing: border-box !important;
+  border-radius: 18px !important;
+  transition: opacity .2s ease, transform .12s ease, background-color .2s ease !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+.btn:active,
+.btn-primary:active,
+.btn-submit:active,
+.btn-secondary:active {
+  transform: scale(.97) !important;
+}
+
+.btn,
+.btn-primary,
+.btn-submit {
+  background: var(--hw-red, var(--brand-color)) !important;
+  color: var(--hw-white) !important;
+  border: none !important;
+}
+
+.btn:hover,
+.btn-primary:hover,
+.btn-submit:hover {
+  opacity: 0.88 !important;
+}
+
+.btn-submit { margin-top: 12px !important; }
+
+.btn-secondary {
+  background: var(--admin-bg-card) !important;
+  color: var(--admin-text-primary) !important;
+  border: 1px solid var(--hw-border, #e5e7eb) !important;
+}
+
+.btn-secondary:hover { background: var(--surface-alt) !important; }
+
+/* Logs 快捷筛选按钮 */
+.quick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--hw-border);
+  border-radius: 20px;
+  background: var(--card-bg);
+  color: var(--text);
+  font-size: 0.85rem;
+  text-decoration: none;
+  transition: all 0.2s;
+}
+.quick-btn:hover { background: var(--hw-light-gray); }
+.quick-btn.active { background: var(--hw-red); color: #fff; border-color: var(--hw-red); }
+
+/* 回收站 / 列表操作按钮 */
+.action-btn {
+  display: inline-block;
+  padding: 4px 10px;
+  margin-right: 4px;
+  font-size: 0.85rem;
+  text-decoration: none;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+}
+.action-btn:hover { opacity: 0.88; }
+.action-btn.restore { background: var(--admin-success-solid); color: #fff; }
+.action-btn.purge   { background: var(--hw-red); color: #fff; }
+.action-btn.edit    { background: var(--admin-info-solid); color: #fff; }
+.action-btn.toggle  { background: var(--admin-warning-solid); color: #fff; }
+.action-btn.delete  { background: var(--hw-red); color: #fff; }
+
+/* 用户类操作图标：无边框、透明底、悬停变色 */
+.action-btn {
+  background: transparent;
+  border: none;
+  color: var(--admin-text-tertiary);
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+  transition: color 0.2s, background 0.2s;
+}
+.action-btn-edit:hover    { color: #007AFF; background: rgba(0, 122, 255, 0.1); }
+.action-btn-disable:hover { color: #FF9500; background: rgba(255, 149, 0, 0.1); }
+.action-btn-delete:hover  { color: #FF3B30; background: rgba(255, 59, 48, 0.1); }
+
+/* 图片上传按钮 */
+.btn-upload {
+  padding: 6px 12px;
+  background: var(--hw-red);
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+.btn-upload:hover { background: var(--hw-red-dark); }
+.btn-upload:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* 图标按钮：34px 热区，hover 只变色 */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: var(--admin-radius-btn);
+  background: transparent;
+  color: var(--admin-text-tertiary);
+  cursor: pointer;
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+.icon-btn:hover { background: transparent; color: var(--admin-text-primary); }
+.icon-btn-edit:hover { color: var(--admin-info-solid); background: transparent; }
+.icon-btn-warn:hover { color: var(--admin-warning); background: transparent; }
+.icon-btn-danger:hover { color: var(--admin-danger); background: transparent; }
+
+/* 触控热区：全局 ≥44×44 */
+.icon-btn,
+.admin-container .btn-sm,
+.admin-container .img-link-btn,
+.sheet-close,
+.site-settings .media-delete {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 顶部 / 侧栏退出按钮 */
+.admin-logout button,
+.admin-header .admin-logout button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--admin-radius-btn, 8px);
+  background: var(--admin-bg-card);
+  color: var(--admin-text-secondary);
+  cursor: pointer;
+  font-size: .92rem;
+}
+.admin-logout button:hover,
+.admin-header .admin-logout button:hover { border-color: var(--admin-brand); color: var(--admin-brand); }
+
+.admin-sidebar-logout button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: var(--admin-radius-btn);
+  background: transparent;
+  color: var(--admin-text-secondary);
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 15px;
+  transition: background .15s, color .15s;
+}
+.admin-sidebar-logout button i { width: 18px; text-align: center; flex-shrink: 0; }
+.admin-sidebar-logout button:hover {
+  background: color-mix(in srgb, var(--admin-danger) 10%, transparent);
+  color: var(--admin-danger);
+}
+
+/* 站点设置按钮 */
+.site-settings .btn-primary {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 38px; padding: 0 20px; border: none; border-radius: 6px;
+  background: var(--admin-brand); color: #fff; font-size: 14px; font-weight: 500;
+  cursor: pointer; transition: all .2s;
+}
+.site-settings .btn-primary:hover { opacity: .9; }
+.site-settings .btn-outline {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 38px; padding: 0 20px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--admin-bg-card); color: var(--admin-text-primary); font-size: 14px; cursor: pointer;
+}
+.site-settings .btn-outline:hover { border-color: var(--admin-brand); color: var(--admin-brand); }
+
+/* EasyMDE 编辑器工具栏按钮 */
+.EasyMDEContainer .editor-toolbar button {
+  color: var(--text-strong);
+  border-radius: 6px;
+  border-color: transparent;
+}
+.EasyMDEContainer .editor-toolbar button:hover,
+.EasyMDEContainer .editor-toolbar button.active {
+  background: var(--surface-muted);
+  color: var(--primary);
+  border-color: transparent;
+}
+
+.modal-footer .btn { padding: 8px 16px; font-size: 13px; }
+
+@media (max-width: 768px) {
+  .icon-btn { width: 40px; height: 40px; }
+}
+
+/* ============================================================
+   同步自 myblog v6.0.1：通用表单 / 编辑骨架 / 筛选 Tabs / 暗色补丁
+   仅保留通用 UI 样式，不含业务逻辑。
+   ============================================================ */
+
+/* ---------- 1. 通用编辑页骨架 ---------- */
+.ed-page { max-width: 900px; margin: 0 auto; padding: 24px 32px 120px; }
+
+.admin-main .admin-container.ed-page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 32px 120px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.admin-container.ed-page::before,
+.admin-container.ed-page::after { content: none; display: none; }
+
+.ed-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-bottom: none;
+  box-shadow: none;
+}
+.ed-header h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--brand-color, var(--primary));
+}
+
+.ed-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 40px;
+}
+
+.ed-group { margin-bottom: 28px; }
+.ed-label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+/* ---------- 2. 通用表单控件 ---------- */
+.ed-control,
+.admin-container .ed-control,
+.admin-container input.ed-control,
+.admin-container textarea.ed-control {
+  width: 100%;
+  padding: 14px 16px;
+  border: none !important;
+  background: var(--surface-alt);
+  border-radius: 12px;
+  font-size: 15px;
+  color: var(--text-strong);
+  font-family: inherit;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  box-shadow: none;
+  box-sizing: border-box;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ed-control::placeholder { color: var(--text-faint); }
+
+.ed-control:focus,
+.admin-container .ed-control:focus,
+.admin-container input.ed-control:focus,
+.admin-container textarea.ed-control:focus {
+  background: var(--card-bg) !important;
+  border-color: transparent !important;
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-color) 15%, transparent) !important;
+}
+
+.ed-title,
+.admin-container .ed-title,
+.admin-container input.ed-title {
+  padding: 16px;
+  font-size: 18px;
+  font-weight: 600;
+  border: none !important;
+  background: var(--surface-alt);
+  border-radius: 12px;
+  box-shadow: none;
+}
+.ed-title:focus,
+.admin-container .ed-title:focus {
+  background: var(--card-bg) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-color) 15%, transparent) !important;
+}
+
+.ed-hint { display: block; margin-top: 8px; font-size: 12px; color: var(--text-faint); }
+
+/* 组合输入框：内层控件不重复描边，整体聚焦时发光 */
+.ed-upload-group {
+  display: flex;
+  align-items: stretch;
+  border: none;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  overflow: hidden;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.ed-upload-group:focus-within {
+  background: var(--card-bg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-color) 15%, transparent);
+}
+.ed-upload-group .ed-control { border: none; background: transparent; border-radius: 0; box-shadow: none; }
+.ed-upload-group .ed-control:focus { box-shadow: none; background: transparent !important; }
+
+/* ---------- 3. 返回按钮与底部操作栏 ---------- */
+.ed-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 20px;
+  border: none;
+  background: var(--surface-alt, #f1f3f5);
+  color: var(--text-main, var(--text-strong));
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: opacity .2s ease, transform .12s ease, background-color .2s ease;
+  box-sizing: border-box;
+}
+.ed-back:hover { opacity: 0.88; background: rgba(0, 0, 0, 0.08); color: var(--brand-color, var(--primary)); }
+.ed-back:active { transform: scale(.97); }
+
+.ed-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin-top: 24px;
+  background: color-mix(in srgb, var(--card-bg) 88%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
+  padding: 16px 24px calc(16px + env(safe-area-inset-bottom));
+}
+.ed-actions-inner { display: flex; justify-content: flex-end; gap: 16px; }
+
+.ed-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  padding: 0 32px;
+  border: none;
+  border-radius: 23px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  transition: opacity .2s ease, transform .12s ease, background-color .2s ease;
+  box-sizing: border-box;
+}
+.ed-btn:active { transform: scale(.97); }
+
+.ed-btn-primary { background: var(--brand-color, var(--primary)); color: #fff; }
+.ed-btn-primary:hover { opacity: 0.88; }
+
+.ed-btn-cancel { background: var(--surface-alt, var(--surface-muted)); color: var(--text-main, var(--text-strong)); }
+.ed-btn-cancel:hover { opacity: 0.88; background: rgba(0, 0, 0, 0.08); }
+
+/* ---------- 4. 通用筛选 Tabs ---------- */
+.comment-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  overflow-x: auto;
+  background: var(--admin-bg-card);
+  border-radius: var(--admin-radius-card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 16px;
+}
+.comment-tabs .filter-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 7px 14px;
+  border-radius: var(--admin-radius-btn);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--admin-text-secondary);
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+.comment-tabs .filter-tab:hover { background: var(--admin-bg-input); color: var(--admin-text-primary); }
+.comment-tabs .filter-tab.active { background: var(--admin-brand); color: #fff; }
+.comment-tabs .tab-count {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--admin-bg-input);
+  color: var(--admin-text-tertiary);
+}
+.comment-tabs .filter-tab.active .tab-count { background: rgba(255, 255, 255, 0.22); color: #fff; }
+
+/* ---------- 5. 暗黑模式通用输入适配 ---------- */
+.dark input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.dark textarea,
+.dark select {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: var(--text-strong) !important;
+}
+.dark input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+.dark textarea:focus,
+.dark select:focus {
+  border-color: var(--brand-color) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-color) 15%, transparent) !important;
+}
+
+@media (max-width: 768px) {
+  .admin-main .admin-container.ed-page { padding: 16px 16px 104px; }
+  .ed-card { padding: 20px 16px; border-radius: 16px; }
+  .ed-header { align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 0; border-bottom: none; }
+  .ed-header h1 { font-size: 20px; line-height: 1.25; }
+  .ed-back { flex: none; padding: 0 12px; font-size: 13px; height: 32px; }
+  .ed-control { font-size: 16px; }
+  .ed-title { padding: 14px 12px; font-size: 16px; }
+  .ed-actions { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-radius: 12px 12px 0 0; }
+  .ed-actions-inner { gap: 12px; }
+  .ed-btn { flex: 1; padding: 0; font-size: 16px; }
+}

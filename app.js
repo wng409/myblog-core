@@ -1477,13 +1477,20 @@ const SITE_FIELD_SETTERS = {
     const ALLOWED = new Set(['github', 'email', 'bilibili', 'zhihu', 'x', 'telegram', 'wechat', 'link']);
     const safeSocialUrl = (u, type) => {
       const raw = String(u || '').trim().slice(0, 300);
+      if (!raw || UNSAFE_URL_CHARS.test(raw)) return '';
       if (type === 'email') {
         // 纯邮箱自动补 mailto:，已带前缀的保持原样
         if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) return 'mailto:' + raw;
         if (/^mailto:[^\s@]+@[^\s@]+$/i.test(raw)) return raw;
         return '';
       }
-      return sanitizeUrl(raw);
+      if (/^mailto:[^\s@]+@[^\s@]+$/i.test(raw)) return raw;
+      // 社交链接允许 http / https；只写域名时按 https 补全，避免整条被丢弃
+      let s = raw;
+      if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+      if (/^https:\/\//i.test(s)) return sanitizeUrl(s);
+      if (/^http:\/\/[\w\-.:\/@?&=#~%+\u4e00-\u9fa5]+$/i.test(s)) return s;
+      return '';
     };
     try {
       const arr = JSON.parse(v);
@@ -1522,10 +1529,16 @@ app.post('/admin/settings/site', authOnly, csrfProtection, siteFormUpload, verif
   if (avatarFile) { sets.push('about_avatar = ?'); vals.push(fileUrl(avatarFile)); }
   else if (req.body.remove_avatar) { sets.push('about_avatar = ?'); vals.push(''); }
   Object.keys(SITE_FIELD_SETTERS).forEach((k) => {
-    if (Object.prototype.hasOwnProperty.call(req.body, k)) {
-      sets.push(`${k} = ?`);
-      vals.push(SITE_FIELD_SETTERS[k](req.body[k]));
-    }
+    if (!Object.prototype.hasOwnProperty.call(req.body, k)) return;
+    const raw = req.body[k];
+    // 社交链接：空串 / null 是隐藏域未同步的异常态，不要误清空已有链接。
+    // 若用户确实提交了若干链接但全部被安全规则拒绝，也保留旧值；
+    // 主动删光时前端提交的是 '[]'，仍会正常清空。
+    if (k === 'social_links' && (raw === '' || raw == null)) return;
+    const next = SITE_FIELD_SETTERS[k](raw);
+    if (k === 'social_links' && next === '[]' && raw !== '[]') return;
+    sets.push(`${k} = ?`);
+    vals.push(next);
   });
   if (!sets.length) {
     return res.redirect('/admin/site?msg=' + encodeURIComponent(i18n.t(currentLang, 'admin.settings.msg.siteSaved')));

@@ -101,12 +101,18 @@
       }
     }
 
+    function syncHidden() {
+      hidden.value = JSON.stringify(collect());
+    }
+
     function syncAll() {
       Array.prototype.forEach.call(editor.querySelectorAll('.social-row'), syncRow);
       // 让 admin-ui 的 MutationObserver 之外再主动同步一次自定义下拉
       Array.prototype.forEach.call(editor.querySelectorAll('.hm-select-container'), function (c) {
         if (typeof c._hmRender === 'function') c._hmRender();
       });
+      // 实时回写隐藏域，不依赖 submit 监听器一定先执行
+      syncHidden();
     }
 
     function collect() {
@@ -154,6 +160,7 @@
       var row = del.closest('.social-row');
       if (row) row.remove();
       if (!editor.querySelector('.social-row')) addRow(null);
+      else syncAll();
     });
 
     editor.addEventListener('change', function (e) {
@@ -161,14 +168,17 @@
     });
 
     editor.addEventListener('input', function (e) {
-      if (e.target.matches('.social-url')) syncRow(e.target.closest('.social-row'));
+      if (e.target.matches('.social-url')) {
+        syncRow(e.target.closest('.social-row'));
+        syncHidden();
+      }
     });
 
     var form = editor.closest('form');
     if (form) {
       form.addEventListener('submit', function () {
-        hidden.value = JSON.stringify(collect());
-        // 空状态提示（占位元素）由 CSS 处理，这里只保证隐藏域始终有值
+        // 再同步一次兜底；平时输入/增删时已实时写入，不依赖这个时机
+        syncHidden();
         if (!hidden.value) hidden.value = '[]';
       });
     }

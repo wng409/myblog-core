@@ -8,21 +8,25 @@
  *
  * actions 数组元素：
  *   { text: '暂不删除', value: false, type: 'cancel' }
- *   type 取 cancel | primary | danger | caution | success，决定配色（鸿蒙语义色）
+ *   type 取 cancel | primary | danger | caution | success，决定按钮配色（鸿蒙语义色）
  *   autofocus: true 可指定默认聚焦的按钮
+ *
+ * 视觉标准（对齐 hmui.html）：
+ *   - 无图标：不再根据 tone 渲染 Icon，tone 仅用于控制按钮颜色；
+ *   - 标题 20px / 700，正文 15px 深色，纯色胶囊按钮 23px 圆角，背景毛玻璃。
  *
  * 内置能力：
  *   1. 接管全站原生 alert（window.HM_UI_CONFIG.noAlertOverride 可关闭）
  *   2. 接管 form[data-confirm] / 按钮[data-confirm] 二次确认（document 级事件委托，
- *      SSE 静默刷新重建 DOM 后依然生效；支持按钮上的 formaction/formmethod）
- *      文案可用 data-confirm-ok / data-confirm-cancel / data-confirm-type 定制
+ *      SSE 静默刷新重建 DOM 后依然生效；支持按钮上的 formaction/formmethod/formtarget）
  *   3. 外链离开本站前的提示 + 免责声明（可选关闭）
  *   4. 统一消费后端 ?msg= / ?err= 提示，弹一次后自动清理 URL
  *
  * 约束：
  *   - CSP 严格模式：不注入内联 script、不使用行内事件属性；
  *   - 弹窗 DOM 由 JS 按需注入，模板零侵入；
- *   - 静态站导出（SSG）同样可用，不依赖服务端变量。
+ *   - 静态站导出（SSG）同样可用，不依赖服务端变量；
+ *   - 原生 <dialog> 不支持时（X5 / 老 Safari）自动降级为 window.alert / window.confirm。
  */
 (function () {
   'use strict';
@@ -32,24 +36,50 @@
 
   var CONFIG = window.HM_UI_CONFIG || {};
   var INTERCEPT_EXTERNAL = CONFIG.interceptExternalLinks !== false;
-  var SAFE_HOSTS = (Array.isArray(CONFIG.safeHosts) ? CONFIG.safeHosts : []).slice();
+  // 外链白名单（精确匹配，不整域放行）：
+  // 目前只放行 GitCode 的静态站镜像仓库 —— RSS 入口在国内直达这里。
+  // 站内同源链接由 hostname 判断直接放行，无需写进白名单；
+  // 需要临时放行其他地址时用 window.HM_UI_CONFIG.safeUrls，而不是改这里。
+  var SAFE_URLS = (Array.isArray(CONFIG.safeUrls)
+    ? CONFIG.safeUrls
+    : ['https://wng409.github.io/rss.xml']).slice();
+
+  // URL 是否命中精确白名单：协议 + 主机一致，且路径相等或位于其子路径下
+  // （按 pathname 边界比较，避免 myblog-pages.evil.com 之类的后缀绕过）
+  function isSafeUrl(u) {
+    for (var i = 0; i < SAFE_URLS.length; i++) {
+      var base;
+      try {
+        base = new URL(SAFE_URLS[i]);
+      } catch (err) {
+        continue;
+      }
+      if (u.protocol !== base.protocol || u.hostname !== base.hostname) continue;
+      var basePath = base.pathname.replace(/\/+$/, '');
+      var target = u.pathname.replace(/\/+$/, '');
+      if (target === basePath || target.indexOf(basePath + '/') === 0) return true;
+    }
+    return false;
+  }
+
   var BYPASS_KEY = 'hm_ext_bypass_';
   var DISCLAIMER = CONFIG.disclaimer ||
     '请注意，外部网站的安全性和隐私政策与本博客无关。';
 
-  // 命中这些关键词的文案按「危险操作」渲染（红色主按钮、默认聚焦取消）
+  // 命中这些关键词的文案按「危险操作」渲染（红色主按钮；按钮反转、焦点落在取消）
   var DANGER_RE = /删除|清空|彻底|不可恢复|移除|注销|释放|覆盖|禁用/;
   var CAUTION_RE = /退出|重置|离开|切换|修改/;
 
-  var TONE_ICON = { primary: 'i', success: '✓', caution: '!', danger: '×' };
+  // 原生 fallback 引用：必须在接管 window.alert 之前保存，避免降级时递归调用自己
+  var NATIVE_ALERT = typeof window.alert === 'function' ? window.alert : null;
+  var NATIVE_CONFIRM = typeof window.confirm === 'function' ? window.confirm : null;
 
-  var MODAL_HTML = '' +
-    '<div id="hm-global-modal" class="hm-modal" aria-hidden="true">' +
-    '  <div class="hm-modal-overlay"></div>' +
-    '  <div class="hm-modal-content" role="dialog" aria-modal="true"' +
-    '       aria-labelledby="hm-title" aria-describedby="hm-desc" tabindex="-1">' +
+  // ============ 原生 dialog 结构（无图标） ============
+  var DIALOG_HTML = '' +
+    '<dialog id="hm-modal-dialog" class="hm-modal-dialog"' +
+    '        aria-labelledby="hm-title" aria-describedby="hm-desc">' +
+    '  <div class="hm-modal-content" tabindex="-1">' +
     '    <div class="hm-modal-body">' +
-    '      <div class="hm-modal-icon" id="hm-icon" hidden></div>' +
     '      <h3 class="hm-modal-title" id="hm-title">提示</h3>' +
     '      <p class="hm-modal-desc" id="hm-desc"></p>' +
     '      <div class="hm-modal-url" id="hm-url-box" hidden></div>' +
@@ -57,11 +87,10 @@
     '    </div>' +
     '    <div class="hm-modal-actions" id="hm-actions"></div>' +
     '  </div>' +
-    '</div>';
+    '</dialog>';
 
-  var modal = null;
+  var dlg = null;
   var elContent = null;
-  var elIcon = null;
   var elTitle = null;
   var elDesc = null;
   var elUrl = null;
@@ -69,9 +98,13 @@
   var elActions = null;
 
   var resolver = null;
-  var lastFocused = null;
-  var prevOverflow = '';
   var isOpen = false;
+  var prevOverflow = '';
+  var bodyLocked = false;
+  var openToken = 0;
+  var focusSchedule = { timer: null, handler: null };
+  var closeSchedule = { timer: null, handler: null };
+  var toastBridgeInstalled = false;
 
   function ready(fn) {
     if (document.body) fn();
@@ -79,58 +112,58 @@
   }
 
   function inject() {
-    if (modal) return;
-    document.body.insertAdjacentHTML('beforeend', MODAL_HTML);
+    if (dlg) return;
+    document.body.insertAdjacentHTML('beforeend', DIALOG_HTML);
 
-    modal = document.getElementById('hm-global-modal');
-    elContent = modal.querySelector('.hm-modal-content');
-    elIcon = document.getElementById('hm-icon');
+    dlg = document.getElementById('hm-modal-dialog');
+    elContent = dlg.querySelector('.hm-modal-content');
     elTitle = document.getElementById('hm-title');
     elDesc = document.getElementById('hm-desc');
     elUrl = document.getElementById('hm-url-box');
     elNote = document.getElementById('hm-note');
     elActions = document.getElementById('hm-actions');
 
-    modal.querySelector('.hm-modal-overlay').addEventListener('click', function () { close(false); });
-    document.addEventListener('keydown', onKeydown, true);
+    // 点击遮罩关闭：::backdrop 不是 DOM 元素，只能判断事件目标是否为 dialog 本身
+    dlg.addEventListener('click', function (e) {
+      if (e.target === dlg) close(false);
+    });
+
+    // Esc = 取消：原生 cancel 事件可 preventDefault 后走统一的关闭动画
+    dlg.addEventListener('cancel', function (e) {
+      e.preventDefault();
+      close(false);
+    });
+
+    // 外部 close() / 动画收尾后的统一清理兜底
+    dlg.addEventListener('close', onDialogClose);
+  }
+
+  function onDialogClose() {
+    // 若新弹窗已接管（dialog 仍处于 open），忽略旧 dialog 的 close 事件
+    if (dlg && dlg.open) return;
+    if (resolver) {
+      var r = resolver;
+      resolver = null;
+      r(false);
+    }
+    isOpen = false;
+    openToken += 1;
+    clearFocusSchedule();
+    clearCloseSchedule();
+    restoreBodyScroll();
+    restoreToastLayer();
+    if (elActions) {
+      elActions.innerHTML = '';
+    }
+  }
+
+  function canUseDialog() {
+    return !!(dlg && typeof dlg.showModal === 'function' && typeof dlg.close === 'function');
   }
 
   function visibleButtons() {
     if (!elActions) return [];
     return Array.prototype.slice.call(elActions.querySelectorAll('.hm-btn'));
-  }
-
-  function onKeydown(e) {
-    if (!isOpen) return;
-
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      close(false);
-      return;
-    }
-
-    // 焦点陷阱：Tab 只在弹窗内循环，避免焦点跑到背后的页面
-    if (e.key !== 'Tab') return;
-    var focusables = visibleButtons();
-    if (!focusables.length) return;
-
-    var first = focusables[0];
-    var last = focusables[focusables.length - 1];
-    var active = document.activeElement;
-
-    if (!modal.contains(active)) {
-      e.preventDefault();
-      first.focus();
-      return;
-    }
-    if (e.shiftKey && active === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && active === last) {
-      e.preventDefault();
-      first.focus();
-    }
   }
 
   function focusEl(el) {
@@ -143,20 +176,24 @@
   }
 
   // ---------- actions 归一化 ----------
-  // 兼容旧调用：hideCancel / confirmText / cancelText / isDanger
+  // 兼容旧调用：hideCancel / confirmText / cancelText / isDanger / reverseButtons
+  // tone 只决定默认按钮颜色，不再决定图标
   function normalizeActions(options) {
+    var defaultType = options.tone || 'primary';
     if (Array.isArray(options.actions) && options.actions.length) {
       return options.actions.map(function (a) {
         return {
           text: a.text == null ? '确定' : String(a.text),
           value: typeof a.value === 'undefined' ? true : a.value,
-          type: a.type || 'primary',
+          type: a.type || defaultType,
           autofocus: !!a.autofocus
         };
       });
     }
 
     var danger = !!options.isDanger;
+    // 高危默认反转：左「确认（红）」右「取消」，让用户的手指/光标停不下来时落在安全出口
+    var reverse = options.reverseButtons === true || danger;
     var list = [];
     if (!options.hideCancel) {
       list.push({ text: options.cancelText || '取消', value: false, type: 'cancel' });
@@ -164,13 +201,10 @@
     list.push({
       text: options.confirmText || (danger ? '确认执行' : '确定'),
       value: true,
-      type: danger ? 'danger' : 'primary'
+      type: options.okType || (danger ? 'danger' : defaultType)
     });
+    if (reverse && list.length === 2) list.reverse();
     return list;
-  }
-
-  function normalizeTone(tone) {
-    return TONE_ICON[tone] ? tone : '';
   }
 
   function renderActions(actions) {
@@ -189,23 +223,173 @@
     });
   }
 
-  function pickFocusTarget(actions, tone) {
+  function pickFocusTarget(actions) {
     var buttons = visibleButtons();
     if (!buttons.length) return null;
 
+    // 显式 autofocus 优先（极少数需要指定入口的场景）
     for (var i = 0; i < actions.length; i++) {
       if (actions[i].autofocus && buttons[i]) return buttons[i];
     }
-    // 危险 / 警告类：默认聚焦「取消」这类安全出口
-    if (tone === 'danger' || tone === 'caution') {
-      for (var j = 0; j < actions.length; j++) {
-        if (actions[j].type === 'cancel' && buttons[j]) return buttons[j];
+    // 防呆核心：始终聚焦 DOM 中最后一个按钮 = 视觉最右侧的按钮。
+    //   常规（取消左 / 确认右）→ 聚焦确认，Enter = 确认；
+    //   高危（确认红在左 / 取消在右）→ 聚焦取消，Enter = 取消，误按也不会执行危险操作。
+    return buttons[buttons.length - 1];
+  }
+
+  function clearFocusSchedule() {
+    if (focusSchedule.timer) {
+      clearTimeout(focusSchedule.timer);
+      focusSchedule.timer = null;
+    }
+    if (focusSchedule.handler && elContent) {
+      elContent.removeEventListener('transitionend', focusSchedule.handler);
+      elContent.removeEventListener('animationend', focusSchedule.handler);
+      focusSchedule.handler = null;
+    }
+  }
+
+  function clearCloseSchedule() {
+    if (closeSchedule.timer) {
+      clearTimeout(closeSchedule.timer);
+      closeSchedule.timer = null;
+    }
+    if (closeSchedule.handler && elContent) {
+      elContent.removeEventListener('transitionend', closeSchedule.handler);
+      elContent.removeEventListener('animationend', closeSchedule.handler);
+      closeSchedule.handler = null;
+    }
+  }
+
+  // ===== 动画时序：入场 rAF 后加 .active；聚焦等过渡结束（transitionend / 400ms 兜底） =====
+  function scheduleFocus(target, token) {
+    clearFocusSchedule();
+    if (!target) return;
+
+    var reduce = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      focusEl(target);
+      return;
+    }
+
+    var done = false;
+    var apply = function () {
+      if (done) return;
+      done = true;
+      clearFocusSchedule();
+      if (token !== openToken || !isOpen) return;
+      focusEl(target);
+    };
+
+    var onEnd = function (e) {
+      if (e.target !== elContent) return;
+      apply();
+    };
+
+    elContent.addEventListener('transitionend', onEnd);
+    elContent.addEventListener('animationend', onEnd);
+    focusSchedule.handler = onEnd;
+    // 兜底：后台标签页 / 旧内核可能不派发 transitionend
+    focusSchedule.timer = setTimeout(apply, 400);
+  }
+
+  function lockBodyScroll() {
+    if (bodyLocked) return;
+    prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    bodyLocked = true;
+  }
+
+  function restoreBodyScroll() {
+    if (!bodyLocked) return;
+    document.body.style.overflow = prevOverflow;
+    prevOverflow = '';
+    bodyLocked = false;
+  }
+
+  // ===== 此处已处理 Top Layer：toast.js 固定挂 body，dialog 打开时移入 dialog 内部 =====
+  function rescueToastLayer() {
+    if (!dlg || !dlg.open) return;
+    ['toast-container', 'toast-container-top'].forEach(function (id) {
+      var container = document.getElementById(id);
+      if (container && container.parentNode !== dlg) dlg.appendChild(container);
+    });
+  }
+
+  function restoreToastLayer() {
+    if (!dlg) return;
+    ['toast-container', 'toast-container-top'].forEach(function (id) {
+      var container = document.getElementById(id);
+      if (container && dlg.contains(container)) document.body.appendChild(container);
+    });
+  }
+
+  function installToastBridge() {
+    if (toastBridgeInstalled || typeof window.showToast !== 'function') return;
+    var original = window.showToast;
+    var wrapped = function () {
+      var result = original.apply(this, arguments);
+      // Top Layer 拯救：每次 toast 生成后检查并搬进 dialog
+      rescueToastLayer();
+      return result;
+    };
+    wrapped.__hmUiWrapped = true;
+    window.showToast = wrapped;
+    toastBridgeInstalled = true;
+  }
+
+  // ===== 此处已处理并发：旧弹窗必须立即 resolve(false) 并强制关闭，防止 Promise 悬挂 =====
+  function forceCloseOld() {
+    if (resolver) {
+      var oldResolve = resolver;
+      resolver = null;
+      oldResolve(false);
+    }
+    isOpen = false;
+    openToken += 1;
+    clearFocusSchedule();
+    clearCloseSchedule();
+    if (dlg) {
+      dlg.classList.remove('active');
+      if (dlg.open) {
+        try { dlg.close(); } catch (e) { /* 忽略 */ }
       }
     }
-    for (var k = 0; k < actions.length; k++) {
-      if (actions[k].type !== 'cancel' && buttons[k]) return buttons[k];
+    restoreBodyScroll();
+    restoreToastLayer();
+    if (elActions) elActions.innerHTML = '';
+  }
+
+  // ===== 旧设备降级：无 showModal（X5 / 老 Safari）时走原生 alert / confirm =====
+  function fallbackOpen(options) {
+    var actions = normalizeActions(options);
+    var lines = [];
+    if (options.title) lines.push(String(options.title));
+    if (options.desc) lines.push(String(options.desc));
+    if (options.url) lines.push(String(options.url));
+    if (options.note) lines.push(String(options.note));
+    var text = lines.join('\n');
+
+    // 旧设备多按钮降级：原生 confirm 只能表达二元选择，不能静默吞掉自定义 actions。
+    if (actions.length > 2) {
+      console.warn('[hm-ui] 旧浏览器不支持多按钮弹窗，已强制返回 false。请升级浏览器。');
+      return false;
     }
-    return buttons[0];
+
+    if (actions.length <= 1) {
+      if (NATIVE_ALERT) NATIVE_ALERT.call(window, text);
+      return true;
+    }
+
+    var ok = NATIVE_CONFIRM ? NATIVE_CONFIRM.call(window, text) : false;
+    if (!ok) return false;
+
+    // 找到「确认」动作的 value；自定义 actions 无法在原生 confirm 中表达，取 true 项
+    for (var i = 0; i < actions.length; i++) {
+      if (actions[i].value === true) return true;
+    }
+    return true;
   }
 
   function openModal(options) {
@@ -214,13 +398,19 @@
       ready(function () {
         inject();
 
-        // 极端并发下同一时刻只保留一个弹窗，旧弹窗按「取消」收尾，避免 Promise 悬挂
-        if (isOpen) close(false);
+        // 旧设备降级判断：必须放在创建内容之前
+        if (!canUseDialog()) {
+          resolve(fallbackOpen(options));
+          return;
+        }
+
+        // 并发兜底：旧弹窗立即收尾（resolve false），不允许出现悬挂 Promise
+        if (isOpen || dlg.open) forceCloseOld();
 
         resolver = resolve;
-        lastFocused = document.activeElement;
+        openToken += 1;
+        var token = openToken;
 
-        var tone = normalizeTone(options.tone);
         var actions = normalizeActions(options);
 
         elTitle.textContent = options.title || '提示';
@@ -248,49 +438,74 @@
           elNote.hidden = true;
         }
 
-        if (tone) {
-          elIcon.textContent = TONE_ICON[tone];
-          elIcon.className = 'hm-modal-icon hm-icon-' + tone;
-          elIcon.hidden = false;
-        } else {
-          elIcon.hidden = true;
-          elIcon.textContent = '';
-        }
-
         renderActions(actions);
 
-        modal.classList.add('active');
-        modal.setAttribute('aria-hidden', 'false');
+        try {
+          dlg.showModal();
+        } catch (err) {
+          // 浏览器状态异常时降级，避免 Promise 悬挂
+          resolver = null;
+          resolve(fallbackOpen(options));
+          return;
+        }
 
-        prevOverflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
+        lockBodyScroll();
         isOpen = true;
+        dlg.setAttribute('aria-hidden', 'false');
+        installToastBridge();
+        rescueToastLayer();
 
-        var target = pickFocusTarget(actions, tone);
+        // 动画时序：下一帧再加 .active，确保 transition 有起点
+        requestAnimationFrame(function () {
+          if (token !== openToken || !isOpen || !dlg.open) return;
+          dlg.classList.add('active');
+        });
+
         focusEl(elContent);
-        setTimeout(function () { focusEl(target); }, 40);
+        scheduleFocus(pickFocusTarget(actions), token);
       });
     });
   }
 
+  // ===== 此处已处理动画时序：退场先移除 .active，等过渡结束（或 400ms）再 dlg.close() =====
   function close(result) {
     if (!isOpen) return;
     isOpen = false;
+    openToken += 1;
+    var closingToken = openToken;
 
-    modal.classList.remove('active');
-    modal.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = prevOverflow;
-    prevOverflow = '';
+    clearFocusSchedule();
 
     var resolve = resolver;
     resolver = null;
-
-    var toFocus = lastFocused;
-    lastFocused = null;
-
     if (resolve) resolve(result);
 
-    if (toFocus && toFocus.focus && document.contains(toFocus)) focusEl(toFocus);
+    dlg.classList.remove('active');
+    dlg.setAttribute('aria-hidden', 'true');
+    restoreBodyScroll();
+
+    var done = false;
+    var finish = function () {
+      if (done) return;
+      done = true;
+      clearCloseSchedule();
+      if (closingToken !== openToken) return; // 新弹窗已接管，不要误关
+      if (dlg.open) {
+        try { dlg.close(); } catch (e) { /* 忽略 */ }
+      }
+      elActions.innerHTML = '';
+    };
+
+    var onEnd = function (e) {
+      if (e.target !== elContent) return;
+      finish();
+    };
+
+    elContent.addEventListener('transitionend', onEnd);
+    elContent.addEventListener('animationend', onEnd);
+    closeSchedule.handler = onEnd;
+    // 兜底：后台标签页 / 旧内核可能不派发 transitionend
+    closeSchedule.timer = setTimeout(finish, 400);
   }
 
   function navigate(url, target) {
@@ -307,14 +522,15 @@
 
   window.hmAlert = function (desc, title, options) {
     options = options || {};
+    var tone = options.tone || 'primary';
     return openModal({
       title: title || '提示',
       desc: desc == null ? '' : String(desc),
-      tone: options.tone || 'primary',
+      tone: tone,
       actions: [{
         text: options.okText || '我知道了',
         value: true,
-        type: options.okType || 'primary'
+        type: options.okType || tone
       }]
     });
   };
@@ -324,17 +540,22 @@
     var legacyDanger = options === true;
     var opts = (options && typeof options === 'object') ? options : {};
 
-    var type = opts.type || opts.okType || (legacyDanger || opts.isDanger ? 'danger' : 'primary');
+    var type = opts.type || opts.okType ||
+      (legacyDanger || opts.isDanger ? 'danger' : (opts.tone || 'primary'));
     var danger = type === 'danger';
+    var reverse = opts.reverseButtons === true || danger;
+
+    var actions = [
+      { text: opts.cancelText || '取消', value: false, type: 'cancel' },
+      { text: opts.okText || (danger ? '确认执行' : '确定'), value: true, type: type }
+    ];
+    if (reverse) actions.reverse();
 
     return openModal({
       title: title || opts.title || (danger ? '危险操作' : '请确认'),
       desc: desc == null ? '' : String(desc),
-      tone: opts.tone || (danger ? 'caution' : 'primary'),
-      actions: [
-        { text: opts.cancelText || '取消', value: false, type: 'cancel' },
-        { text: opts.okText || (danger ? '确认执行' : '确定'), value: true, type: type }
-      ]
+      tone: opts.tone || type,
+      actions: actions
     });
   };
 
@@ -370,14 +591,23 @@
       (type === 'danger' ? '确认执行' : '确定');
     var cancelText = el.getAttribute('data-confirm-cancel') || '取消';
 
+    // 危险操作反转按钮：左「确认（红）」右「取消」。
+    // 配合 pickFocusTarget（聚焦最后一个按钮），Enter 默认落在取消上。
+    var dangerButtons = [
+      { text: okText, value: true, type: 'danger' },
+      { text: cancelText, value: false, type: 'cancel' }
+    ];
+    var normalButtons = [
+      { text: cancelText, value: false, type: 'cancel' },
+      { text: okText, value: true, type: type }
+    ];
+
     return {
       title: title,
       desc: msg,
       tone: type === 'danger' ? 'caution' : (type === 'caution' ? 'caution' : 'primary'),
-      actions: [
-        { text: cancelText, value: false, type: 'cancel' },
-        { text: okText, value: true, type: type }
-      ]
+      reverseButtons: type === 'danger',
+      actions: type === 'danger' ? dangerButtons : normalButtons
     };
   }
 
@@ -478,7 +708,7 @@
     }
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
     if (url.hostname === window.location.hostname) return;
-    if (SAFE_HOSTS.indexOf(url.hostname) !== -1) return;
+    if (isSafeUrl(url)) return;
 
     try {
       if (sessionStorage.getItem(BYPASS_KEY + url.hostname)) return;
@@ -510,16 +740,6 @@
   // 后端仍以 redirect + ?msg= / ?err= 的形式传话；这里弹出一次后把参数从地址栏抹掉，
   // 避免用户刷新页面时重复弹窗。
 
-  // 只接受「像系统提示」的文案：限长、禁标签 / URL / 引号 / 换行，
-  // 防止构造链接在真实域名上弹出伪造的“登录失效”等提示。
-  function sanitizeFlash(text) {
-    var s = String(text == null ? '' : text).trim();
-    if (!s || s.length > 120) return '';
-    if (/[<>"'`\r\n]/.test(s)) return '';
-    if (/https?:\/\/|javascript:|data:/i.test(s)) return '';
-    return s;
-  }
-
   function drainFlash() {
     var url;
     try {
@@ -528,22 +748,24 @@
       return;
     }
 
-    var msg = sanitizeFlash(url.searchParams.get('msg'));
-    var err = sanitizeFlash(url.searchParams.get('err'));
-    if (!msg && !err) {
-      // 即使文案不合法也要把参数从地址栏抹掉
-      if (url.searchParams.get('msg') || url.searchParams.get('err')) {
-        url.searchParams.delete('msg');
-        url.searchParams.delete('err');
-        try { window.history.replaceState(null, '', url.pathname + (url.search || '') + url.hash); } catch (e) {}
-      }
-      return;
-    }
+    var msg = url.searchParams.get('msg');
+    var err = url.searchParams.get('err');
+    if (!msg && !err) return;
 
     url.searchParams.delete('msg');
     url.searchParams.delete('err');
     var clean = url.pathname + (url.search || '') + url.hash;
     try { window.history.replaceState(null, '', clean); } catch (e) { /* 忽略 */ }
+
+    // 轻量反馈优先 toast.js（首页设置 / 站点设置 / 用户管理等统一走 toast），
+    // toast.js 未加载时再回退到模态框，避免页面无任何反馈。
+    if (typeof window.showToast === 'function') {
+      // ===== 此处已处理 Top Layer：dialog 打开时 toast 自动搬进 dialog =====
+      installToastBridge();
+      if (err) window.showToast('错误', err, 'error');
+      else window.showToast('提示', msg, 'success');
+      return;
+    }
 
     if (err) {
       window.showHmModal({
@@ -570,6 +792,7 @@
   }
 
   ready(function () {
+    installToastBridge();
     setTimeout(drainFlash, 0);
   });
 })();

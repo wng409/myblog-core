@@ -305,3 +305,250 @@ html.dark .hm-modal-overlay {
     transition: none !important;
   }
 }
+
+/* ============================================================
+   hm-ui.js 原生 <dialog> 新视觉（HarmonyOS 5 无图标极简版）
+   ------------------------------------------------------------
+   同步自 myblog v6.0.1：旧的 .hm-modal 外壳样式保留兼容，
+   以下 #hm-modal-dialog 作用域规则覆盖遗留属性。
+   ============================================================ */
+
+#hm-modal-dialog .hm-modal-content {
+  position: static;
+  width: auto;
+  max-width: none;
+  display: block;
+  flex-direction: initial;
+  border: none;
+  box-sizing: border-box;
+}
+
+#hm-modal-dialog {
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  box-sizing: border-box;
+  width: calc(100vw - 64px);
+  max-width: 320px;
+  max-height: 85vh;
+  overflow: visible;
+}
+
+#hm-modal-dialog::backdrop {
+  background: rgba(0, 0, 0, .4);
+}
+
+#hm-modal-dialog.active::backdrop {
+  animation: hm-backdrop-in 200ms ease-out both;
+}
+
+@keyframes hm-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+#hm-modal-dialog .hm-modal-content {
+  opacity: 0;
+  transform: scale(.92);
+  transition:
+    opacity 320ms cubic-bezier(.34, 1.56, .64, 1),
+    transform 320ms cubic-bezier(.34, 1.56, .64, 1);
+  padding: 28px 24px 24px;
+  border-radius: 24px;
+  background: rgba(245, 246, 248, .85);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    0 16px 48px rgba(0, 0, 0, .18),
+    0 2px 8px rgba(0, 0, 0, .06);
+  max-height: 85vh;
+  overflow-y: auto;
+  text-align: center;
+  outline: none;
+}
+
+#hm-modal-dialog.active .hm-modal-content {
+  opacity: 1;
+  transform: scale(1);
+}
+
+#hm-modal-dialog .hm-modal-body {
+  overflow: visible;
+  margin-bottom: 0;
+  -webkit-overflow-scrolling: auto;
+}
+
+#hm-modal-dialog .hm-modal-title {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--hm-text-primary);
+}
+
+#hm-modal-dialog .hm-modal-desc {
+  margin: 0 0 24px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--hm-text-primary);
+  overflow-wrap: anywhere;
+}
+
+#hm-modal-dialog .hm-modal-url {
+  margin: -12px 0 20px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  max-height: none;
+  overflow: visible;
+  color: var(--hm-text-secondary);
+  font-size: 13px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  line-height: 1.5;
+  text-align: center;
+  word-break: break-all;
+  opacity: .8;
+}
+
+#hm-modal-dialog .hm-modal-note {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--hm-text-secondary);
+  text-align: center;
+}
+
+#hm-modal-dialog .hm-note-danger {
+  background: transparent;
+  border-color: transparent;
+  color: var(--hm-danger);
+}
+
+#hm-modal-dialog .hm-modal-actions {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+#hm-modal-dialog .hm-modal-actions[data-count="3"],
+#hm-modal-dialog .hm-modal-actions[data-count="4"],
+#hm-modal-dialog .hm-modal-actions[data-count="5"],
+#hm-modal-dialog .hm-modal-actions[data-count="6"] {
+  flex-direction: column;
+}
+
+#hm-modal-dialog .hm-modal-actions .hm-btn {
+  flex: 1 1 auto;
+  min-width: 104px;
+  min-height: 46px;
+  padding: 12px 14px;
+  font-size: 16px;
+  font-weight: 500;
+  font-family: inherit;
+  line-height: 1.2;
+  border: none;
+  border-radius: 23px;
+  cursor: pointer;
+  transition: opacity .2s ease, transform .12s ease, background-color .2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#hm-modal-dialog .hm-modal-actions .hm-btn:active {
+  transform: scale(.97);
+}
+
+#hm-modal-dialog .hm-modal-actions .hm-btn:focus-visible {
+  outline: 2px solid var(--hm-text-primary);
+  outline-offset: 2px;
+}
+
+#hm-modal-dialog .hm-btn-cancel {
+  background: var(--hm-bg-base);
+  color: var(--hm-text-primary);
+}
+
+#hm-modal-dialog .hm-btn-cancel:hover {
+  background: color-mix(in srgb, var(--hm-text-primary) 8%, var(--hm-bg-base));
+}
+
+#hm-modal-dialog .hm-btn-primary {
+  background: var(--hm-primary);
+  color: #fff;
+}
+
+#hm-modal-dialog .hm-btn-primary:hover { opacity: .88; }
+
+#hm-modal-dialog .hm-btn-danger {
+  background: var(--hm-danger);
+  color: #fff;
+}
+
+#hm-modal-dialog .hm-btn-danger:hover { opacity: .88; }
+
+#hm-modal-dialog .hm-btn-caution {
+  background: var(--hm-warning);
+  color: #fff;
+}
+
+#hm-modal-dialog .hm-btn-caution:hover { opacity: .88; }
+
+#hm-modal-dialog .hm-btn-success {
+  background: var(--hm-success);
+  color: #fff;
+}
+
+#hm-modal-dialog .hm-btn-success:hover { opacity: .88; }
+
+html.dark #hm-modal-dialog .hm-modal-content,
+.dark #hm-modal-dialog .hm-modal-content {
+  background: rgba(28, 30, 34, .86);
+}
+
+html.dark #hm-modal-dialog::backdrop,
+.dark #hm-modal-dialog::backdrop {
+  background: rgba(0, 0, 0, .62);
+}
+
+@media (max-width: 768px) {
+  #hm-modal-dialog .hm-modal-content {
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
+
+@media (max-width: 380px) {
+  #hm-modal-dialog .hm-modal-content {
+    padding: 24px 20px 20px;
+    border-radius: 20px;
+  }
+
+  #hm-modal-dialog .hm-modal-title {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hm-modal-dialog .hm-modal-content,
+  #hm-modal-dialog .hm-modal-actions .hm-btn {
+    transition: none !important;
+  }
+
+  #hm-modal-dialog.active::backdrop {
+    animation: none;
+  }
+}
+
+#hm-modal-dialog #toast-container,
+#hm-modal-dialog #toast-container-top {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+}

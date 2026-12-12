@@ -32,6 +32,7 @@ html {
   --bg: #ffffff;
   --text: #333333;
   --text-strong: #1a1a1a;
+  --text-main: var(--text-strong);
   --text-secondary: #444444;
   --text-muted: #666666;
   --text-faint: #999999;
@@ -102,6 +103,7 @@ html {
   --bg: #1a1a1a;
   --text: #e8e8e8;
   --text-strong: #f5f5f5;
+  --text-main: var(--text-strong);
   --text-secondary: #cccccc;
   --text-muted: #b0b0b0;
   --text-faint: #8f8f8f;
@@ -1580,7 +1582,7 @@ main pre code {
   background-color: var(--surface-muted);
 }
 /* ============================================================
-   21. 通用分页器
+   21. 通用分页器 (对齐次按钮规范：白底、灰边、胶囊圆角)
    ============================================================ */
 .pagination-wrap {
   display: flex;
@@ -1588,14 +1590,16 @@ main pre code {
   margin-top: 40px;
   width: 100%;
 }
+
 .pagination {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   list-style: none;
   padding: 0;
   margin: 0;
 }
+
 .page-btn,
 .page-num {
   display: inline-flex;
@@ -1603,42 +1607,81 @@ main pre code {
   justify-content: center;
   min-width: 36px;
   height: 36px;
-  padding: 0 12px;
-  border-radius: 6px;
+  padding: 0 16px;
+  border-radius: 18px;
   font-size: 0.9rem;
-  color: var(--text);
+  font-weight: 500;
+  color: var(--text-main, #333);
   text-decoration: none;
-  border: 1px solid var(--hw-border);
-  transition: all 0.2s;
-  background: var(--card-bg);
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--hw-border, #e5e7eb);
+  transition: all 0.2s ease;
+  box-sizing: border-box;
 }
-.page-btn:hover {
-  background: var(--hw-light-gray);
-  border-color: var(--border-strong);
+
+.page-btn:hover:not(.disabled) {
+  background: var(--surface-alt, #f9fafb);
+  color: var(--brand-color);
 }
+
 .page-num.active {
-  background: var(--hw-red);
-  color: var(--hw-white);
-  border-color: var(--hw-red);
+  background: var(--hw-red, var(--brand-color)) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
   font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
+
 .page-btn.disabled {
-  color: var(--text-faint);
-  background: var(--surface-muted);
+  color: var(--text-muted, #cccccc);
+  background: var(--surface-alt, #f9fafb);
+  border-color: var(--hw-border, #e5e7eb);
   cursor: not-allowed;
-  border-color: transparent;
 }
+
 @media (max-width: 600px) {
   .pagination {
     width: 100%;
     justify-content: space-between;
+    gap: 4px;
+    flex-wrap: wrap;
   }
   .pagination li {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
   }
   .page-btn, .page-num {
     width: 100%;
+    padding: 0 8px;
+    min-width: 0;
   }
+}
+
+/* ============================================================
+   21.1 分页器暗色强制覆盖
+   ------------------------------------------------------------
+   防止后续高优先级选择器把胶囊变回纯白，覆盖真实 ul>li 结构。
+   ============================================================ */
+.dark .page-btn:not(.disabled),
+.dark .page-num:not(.active) {
+  background: var(--card-bg, #242424) !important;
+  color: var(--text-main, #f5f5f5) !important;
+  border-color: var(--hw-border, #3d3d3d) !important;
+}
+.dark .page-num.active {
+  background: var(--hw-red, var(--brand-color)) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+.dark .page-btn.disabled {
+  background: var(--surface-alt, #202020) !important;
+  color: var(--text-muted, #b0b0b0) !important;
+  border-color: transparent !important;
+  pointer-events: none;
+}
+.dark .page-btn:not(.disabled):hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: var(--text-strong, #ffffff) !important;
 }
 /* ============ core 独有：Banner 空态 与 卡片阅读时长 ============ */
 .banner-carousel .slide-image--empty {
@@ -1657,3 +1700,20 @@ main pre code {
 .about-links { margin-top: 14px; display: flex; gap: 16px; flex-wrap: wrap; }
 .about-link { color: var(--hw-red); text-decoration: none; font-size: 0.95rem; }
 .about-link:hover { text-decoration: underline; }
+
+/* ============================================================
+   暗黑模式通用输入适配（同步自主站）
+   ============================================================ */
+.dark input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.dark textarea,
+.dark select {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: var(--text-strong) !important;
+}
+.dark input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+.dark textarea:focus,
+.dark select:focus {
+  border-color: var(--brand-color) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-color) 15%, transparent) !important;
+}
