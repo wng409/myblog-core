@@ -349,11 +349,11 @@ To avoid any runtime dependency on public CDNs — enabling true offline use and
 | --- | --- | --- | --- | --- |
 | Font Awesome Free | `public/css/all.min.css`, `public/webfonts/*` | 6.4.0 | Originally loaded via the Cloudflare CDN (cdnjs) | Code: MIT; Icons: CC BY 4.0; Fonts: SIL OFL 1.1 |
 | EasyMDE | `public/css/easymde.min.css`, `public/js/easymde.min.js` | 2.18.0 | Originally loaded via CDN | MIT |
-| HarmonyOS Sans | `public/HarmonyOS_Sans_Regular.ttf` | Regular (unmodified) | Huawei Device Co., Ltd. official release | HarmonyOS Sans Fonts License Agreement (free for commercial use) |
+| HarmonyOS Sans | `public/HarmonyOS_Sans_*.ttf` (six TTF weights) | Thin / Light / Regular / Medium / Bold / Black (unmodified outlines) | Huawei Device Co., Ltd. official release | HarmonyOS Sans Fonts License Agreement (free for commercial use) |
 
 ### HarmonyOS Sans Fonts License
 
-The bundled `public/HarmonyOS_Sans_Regular.ttf` is the official HarmonyOS Sans font by **Huawei Device Co., Ltd.**, used here as the primary UI typeface.
+The six bundled `public/HarmonyOS_Sans_*.ttf` files are the official HarmonyOS Sans font by **Huawei Device Co., Ltd.** (six weights: Thin / Light / Regular / Medium / Bold / Black), used here as the primary UI typeface and registered entirely in TTF format.
 
 - **Free for commercial use**: the HarmonyOS Sans Fonts License Agreement grants a royalty-free, worldwide, non-exclusive license to use, copy, merge, embed, bundle, redistribute and/or sell unmodified copies of the fonts together with software.
 - **This project therefore ships the font unmodified, together with its license** — the full text is kept in [`LICENSE_Fonts`](./LICENSE_Fonts) at the repository root, as required by clause 4 of the agreement.
@@ -361,7 +361,7 @@ The bundled `public/HarmonyOS_Sans_Regular.ttf` is the official HarmonyOS Sans f
 - **Attribution**: this section serves as the prominent notice required by clause 1 that HarmonyOS Sans Fonts are used in this software.
 - **Source**: released by Huawei as part of the OpenHarmony `global_system_resources` project.
 
-Removing `public/HarmonyOS_Sans_Regular.ttf` (and the `@font-face` block at the top of `public/css/site-v5.css`) will make the site fall back to the system font stack without any functional impact.
+Removing `public/HarmonyOS_Sans_*.ttf`, the six `@font-face` blocks at the top of `public/css/site-v5.css`, and the font preload in `views/layouts/layout.ejs` will make the site fall back to the system font stack in `--font-sans` without any functional impact.
 
 ### MIT License
 
@@ -454,6 +454,10 @@ node -e "const a=Object.keys(require('./lib/i18n/zh.js')),b=Object.keys(require(
 - Synced the generic editor skeleton: `.ed-page` / `.ed-header` / `.ed-card`, the capsule `.ed-back` button, the sticky frosted `.ed-actions` bar and `.ed-btn-primary` / `.ed-btn-cancel`.
 - Added capsule filter tabs (`.comment-tabs` / `.filter-tab.active`) and `.dark` adaptations for inputs, textareas and selects (translucent background, border and focus highlight).
 - No private main-site features were included (multi-user, status monitor, moments, custom pages, backup scripts or personal data).
+
+**Fonts**
+
+- Registered all six HarmonyOS Sans weights (100 / 300 / 400 / 500 / 700 / 900): added the five missing TTF files (Thin / Light / Medium / Bold / Black) so all six `@font-face` blocks use TTF; unified the `--font-sans` stack and preloaded Regular.
 
 **Site settings fix**
 

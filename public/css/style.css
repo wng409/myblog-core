@@ -31,6 +31,7 @@ html {
   /* 主题语义变量（亮色） */
   --bg: #ffffff;
   --text: #333333;
+  --font-sans: 'HarmonyOS_Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
   --text-strong: #1a1a1a;
   --text-main: var(--text-strong);
   --text-secondary: #444444;
@@ -134,7 +135,7 @@ html {
   padding: 0;
   box-sizing: border-box;
   /* HarmonyOS Sans 置于首位；@font-face 定义在 site-v5.css 顶部 */
-  font-family: 'HarmonyOS_Sans', 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-sans, 'HarmonyOS_Sans', 'Segoe UI', 'Microsoft YaHei', sans-serif);
 }
 
 body {

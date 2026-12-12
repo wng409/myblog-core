@@ -8,6 +8,8 @@
   <title><%= locals.titleKey ? t(locals.titleKey) + ' · ' + SITE_TITLE : (locals.title ? locals.title + ' · ' + SITE_TITLE : SITE_TITLE) %></title>
   <link rel="stylesheet" href="/css/all.min.css">
   <link rel="stylesheet" href="/css/style.css">
+  <!-- 字体预加载：正文与标题均使用 HarmonyOS_Sans，避免字体替换导致重排 -->
+  <link rel="preload" href="/HarmonyOS_Sans_Regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/css/site-v5.css">
   <link rel="stylesheet" href="/css/hm-ui.css">
   <link rel="icon" href="<%= (locals.settings && locals.settings.site_logo) || '/favicon.svg' %>">

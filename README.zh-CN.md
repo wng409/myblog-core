@@ -348,11 +348,11 @@ sqlite3 db/database.sqlite ".backup 'db/backup-$(date +%Y%m%d-%H%M%S).sqlite'"
 | --- | --- | --- | --- | --- |
 | Font Awesome Free | `public/css/all.min.css`、`public/webfonts/*` | 6.4.0 | 原经 Cloudflare CDN（cdnjs）引入 | 代码 MIT；图标 CC BY 4.0；字体 SIL OFL 1.1 |
 | EasyMDE | `public/css/easymde.min.css`、`public/js/easymde.min.js` | 2.18.0 | 原经 CDN 引入 | MIT |
-| HarmonyOS Sans | `public/HarmonyOS_Sans_Regular.ttf` | Regular（未修改）| 华为终端有限公司官方发布 | HarmonyOS Sans Fonts License Agreement（免费商用）|
+| HarmonyOS Sans | `public/HarmonyOS_Sans_*.ttf`（6 个字重，TTF） | Thin / Light / Regular / Medium / Bold / Black（未修改轮廓）| 华为终端有限公司官方发布 | HarmonyOS Sans Fonts License Agreement（免费商用）|
 
 ### HarmonyOS Sans 字体许可
 
-仓库内 `public/HarmonyOS_Sans_Regular.ttf` 为**华为终端有限公司**发布的官方 HarmonyOS Sans 字体，本项目将其作为首选界面字体。
+仓库内 `public/HarmonyOS_Sans_*.ttf` 共 6 个 TTF 文件，为**华为终端有限公司**发布的官方 HarmonyOS Sans 字体（Thin / Light / Regular / Medium / Bold / Black 六个字重），本项目将其作为首选界面字体，六段 `@font-face` 统一使用 TTF 格式。
 
 - **免费商用**：HarmonyOS Sans Fonts License Agreement 授予全球范围、免费、非独占的授权，允许使用、复制、合并、嵌入、捆绑、再分发和销售**未经修改**的字体副本，且可随软件一起分发。
 - **本仓库因此保持字体原样分发，并随附协议全文**——完整文本见仓库根目录的 [`LICENSE_Fonts`](./LICENSE_Fonts)，符合协议第 4 条「保留版权声明与协议」的要求。
@@ -360,7 +360,7 @@ sqlite3 db/database.sqlite ".backup 'db/backup-$(date +%Y%m%d-%H%M%S).sqlite'"
 - **署名**：本节即协议第 1 条要求的「在软件中显著声明使用了 HarmonyOS Sans Fonts」。
 - **来源**：华为在 OpenHarmony `global_system_resources` 项目中发布。
 
-删除 `public/HarmonyOS_Sans_Regular.ttf` 及 `public/css/site-v5.css` 顶部的 `@font-face` 段落，站点会自动回落到系统字体栈，功能不受影响。
+删除 `public/HarmonyOS_Sans_*.ttf`、`public/css/site-v5.css` 顶部的 6 段 `@font-face` 以及 `views/layouts/layout.ejs` 中的字体 preload，站点会自动回落到 `--font-sans` 中的系统字体栈，功能不受影响。
 
 ### MIT License
 
@@ -453,6 +453,10 @@ node -e "const a=Object.keys(require('./lib/i18n/zh.js')),b=Object.keys(require(
 - 同步编辑页通用骨架：`.ed-page` / `.ed-header` / `.ed-card`、胶囊返回按钮 `.ed-back`、吸底毛玻璃操作栏 `.ed-actions` 与 `.ed-btn-primary` / `.ed-btn-cancel`。
 - 新增胶囊筛选 Tabs（`.comment-tabs` / `.filter-tab.active`）；补充 `.dark` 下输入框 / 文本域 / 下拉框的半透明背景、边框与聚焦高亮适配。
 - 未引入主站私有功能（多用户、状态监控、动态短文、自定义页面、备份脚本、个人数据）。
+
+**字体**
+
+- 完整注册 HarmonyOS Sans 六个字重（100 / 300 / 400 / 500 / 700 / 900）：补齐 Thin / Light / Medium / Bold / Black 五个 TTF，六段 `@font-face` 统一使用 TTF；统一 `--font-sans` 字体栈并预加载 Regular。
 
 **站点设置修复**
 

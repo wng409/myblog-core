@@ -5,14 +5,50 @@
 
 /* ============================================================
    0. 字体：HarmonyOS Sans（华为官方字体，免费商用，随仓库分发）
+   6 个字重全部注册，统一使用 TTF 格式。
    授权文件见仓库根目录 LICENSE_Fonts
    ============================================================ */
 @font-face {
   font-family: 'HarmonyOS_Sans';
-  src: url('/HarmonyOS_Sans_Regular.ttf') format('truetype');
-  font-weight: normal;
+  src: url('/HarmonyOS_Sans_Thin.ttf') format('truetype');
+  font-weight: 100;
   font-style: normal;
-  font-display: swap; /* 字体加载期间先显示回退字体，避免白屏 */
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HarmonyOS_Sans';
+  src: url('/HarmonyOS_Sans_Light.ttf') format('truetype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HarmonyOS_Sans';
+  src: url('/HarmonyOS_Sans_Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HarmonyOS_Sans';
+  src: url('/HarmonyOS_Sans_Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HarmonyOS_Sans';
+  src: url('/HarmonyOS_Sans_Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HarmonyOS_Sans';
+  src: url('/HarmonyOS_Sans_Black.ttf') format('truetype');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
 }
 
 /* ============================================================
