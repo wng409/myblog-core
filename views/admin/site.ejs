@@ -13,7 +13,9 @@
 </head>
 <body data-csrf="<%= csrfToken %>" data-lang="<%= lang %>"
       data-msg-upload-ok="<%= t('admin.settings.uploadOk') %>"
-      data-msg-upload-fail="<%= t('admin.settings.uploadFail') %>">
+      data-msg-upload-fail="<%= t('admin.settings.uploadFail') %>"
+      data-msg-remove="<%= t('admin.settings.remove') %>"
+      data-msg-abnormal="<%= t('admin.settings.abnormalResponse') %>">
   <%- include('../partials/admin-shell-start', { active: 'site', csrfToken }) %>
 
   <% const _color = settings.theme_color || '#e60012'; %>
@@ -164,10 +166,10 @@
                     <option value="github">GitHub</option>
                     <option value="email">Email</option>
                     <option value="bilibili">Bilibili</option>
-                    <option value="zhihu">知乎</option>
+                    <option value="zhihu"><%= socialLabels.zhihu %></option>
                     <option value="x">X</option>
                     <option value="telegram">Telegram</option>
-                    <option value="wechat">微信</option>
+                    <option value="wechat"><%= socialLabels.wechat %></option>
                     <option value="link"></option>
                   </select>
                   <div class="hm-select-trigger"><span class="trigger-text"></span><span class="icon">▼</span></div>

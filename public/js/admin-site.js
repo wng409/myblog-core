@@ -77,7 +77,7 @@
     var addBtn = document.getElementById('socialAddBtn');
     if (!editor || !hidden || !tpl || !addBtn) return;
 
-    var emptyText = editor.dataset.empty || '暂无社交链接';
+    var emptyText = editor.dataset.empty || 'No social links yet';
 
     function syncRow(row) {
       var select = row.querySelector('select.social-type');
@@ -87,12 +87,12 @@
 
       // 「自定义」选项显示名（模板中该 option 文本为空）
       var linkOpt = select.querySelector('option[value="link"]');
-      if (linkOpt && !linkOpt.text) linkOpt.text = editor.dataset.custom || '自定义链接';
+      if (linkOpt && !linkOpt.text) linkOpt.text = editor.dataset.custom || 'Custom link';
 
       var type = select.value || 'link';
       if (icon) icon.className = 'social-icon ' + (SOCIAL_ICONS[type] || SOCIAL_ICONS.link);
 
-      url.placeholder = editor.dataset.urlPh || '链接地址';
+      url.placeholder = editor.dataset.urlPh || 'Link URL';
       if (type === 'email') {
         if (url.value.trim() && !/^mailto:/i.test(url.value.trim())) {
           url.value = 'mailto:' + url.value.trim();

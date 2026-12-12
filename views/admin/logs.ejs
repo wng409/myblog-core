@@ -10,7 +10,9 @@
   <link rel="stylesheet" href="/css/admin.css">
   <%- include('../partials/brand-color') %>
 </head>
-<body data-csrf="<%= csrfToken %>" data-lang="<%= lang %>">
+<body data-csrf="<%= csrfToken %>" data-lang="<%= lang %>"
+      data-unknown-system="<%= t('logs.unknownSystem') %>"
+      data-unknown-browser="<%= t('logs.unknownBrowser') %>">
   <%- include('../partials/admin-shell-start', { active: 'logs', csrfToken }) %>
   <div class="admin-container">
     <div class="admin-header">

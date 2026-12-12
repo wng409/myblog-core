@@ -15,7 +15,7 @@
   <link rel="icon" href="<%= (locals.settings && locals.settings.site_logo) || '/favicon.svg' %>">
   <%- include('../partials/brand-color') %>
 </head>
-<body data-static="<%= locals.isStatic ? 'true' : 'false' %>">
+<body data-static="<%= locals.isStatic ? 'true' : 'false' %>" data-lang="<%= lang %>">
   <!-- 顶部导航栏 -->
   <header>
   <div class="container header-container">

@@ -17,7 +17,7 @@
 
     function syncTrigger() {
       var opt = select.options[select.selectedIndex];
-      triggerText.textContent = opt ? opt.text : '（无可选项）';
+      triggerText.textContent = opt ? opt.text : '(no options)';
       Array.prototype.forEach.call(optionsList.children, function (el) {
         el.classList.toggle('is-selected', !!opt && el.dataset.value === opt.value);
       });

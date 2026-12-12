@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/css/admin.css">
   <%- include('../partials/brand-color') %>
 </head>
-<body class="admin-login">
+<body class="admin-login" data-lang="<%= lang %>">
   <div class="login-box" id="loginBox">
     <h1><%= t('login.title') %></h1>
     <p class="subtitle">— <%= siteName %> <%= t('login.subtitle') %> —</p>
@@ -36,6 +36,7 @@
         id="passwordInput"
         name="password"
         placeholder="<%= t('login.password') %>"
+        data-egg-ph="<%= t('login.eggPh') %>"
         required
         autocomplete="current-password"
       >

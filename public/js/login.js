@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', function () {
     password.addEventListener('dblclick', function () {
       egg++;
       if (egg === 3) {
-        password.placeholder = '别敲了，密码不会自己出现 :)';
+        password.placeholder = password.dataset.eggPh || password.placeholder;
       }
     });
   }

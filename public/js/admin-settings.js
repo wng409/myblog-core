@@ -6,9 +6,12 @@
 
   // 文案由模板按语言注入（data-*），避免前端硬编码中文绕过 i18n
   var MSG = {
-    uploadOk: document.body.dataset.msgUploadOk || '图片上传成功',
-    uploadFail: document.body.dataset.msgUploadFail || '上传失败',
-    remove: document.body.dataset.msgRemove || '移除'
+    uploadOk: document.body.dataset.msgUploadOk || 'Image uploaded',
+    uploadFail: document.body.dataset.msgUploadFail || 'Upload failed',
+    remove: document.body.dataset.msgRemove || 'Remove',
+    bannerUntitled: document.body.dataset.bannerUntitled || '(Untitled banner)',
+    previewEmpty: document.body.dataset.bannerPreviewEmpty || 'No image preview',
+    abnormal: document.body.dataset.msgAbnormal || 'Malformed server response'
   };
 
   // ==================== 通用：提示 ====================
@@ -36,7 +39,7 @@
       var imgInput = row.querySelector('input[name="image"]');
       var thumb = row.querySelector('.banner-thumb');
       if (summary) {
-        summary.textContent = (titleInput && titleInput.value.trim()) || '（未命名 Banner）';
+        summary.textContent = (titleInput && titleInput.value.trim()) || MSG.bannerUntitled;
       }
       if (thumb) {
         var url = imgInput ? imgInput.value.trim() : '';
@@ -207,7 +210,7 @@
       preview.textContent = '';
     } else {
       preview.style.backgroundImage = '';
-      preview.textContent = '暂无图片预览';
+      preview.textContent = MSG.previewEmpty;
     }
   }
 
@@ -343,7 +346,7 @@
           return res.json();
         })
         .then(function (data) {
-          if (!data.url) throw new Error(data.error || '返回数据异常');
+          if (!data.url) throw new Error(data.error || MSG.abnormal);
           input.value = data.url;
           input.classList.add('input-ok');
           setTimeout(function () { input.classList.remove('input-ok'); }, 1500);

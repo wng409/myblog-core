@@ -34,6 +34,30 @@
   if (window.__hmUiReady) return;
   window.__hmUiReady = true;
 
+  // 界面文案内置字典（模式对齐 toast.js）：语言取自 body[data-lang]，缺词回落中文
+  var LANG = (document.body && document.body.dataset.lang) || 'zh';
+  var DICT = {
+    zh: {
+      tip: '提示', ok: '确定', confirmExec: '确认执行', cancel: '取消',
+      dangerTitle: '危险操作', cautionTitle: '请确认',
+      gotIt: '我知道了', fine: '好的', err: '错误',
+      leaveTitle: '离开本站', leaveDesc: '您即将离开本站，前往以下外部网站：',
+      stay: '留在此页', proceed: '继续前往',
+      opFailed: '操作未完成', opDone: '操作成功',
+      disclaimer: '请注意，外部网站的安全性和隐私政策与本博客无关。'
+    },
+    en: {
+      tip: 'Notice', ok: 'OK', confirmExec: 'Confirm', cancel: 'Cancel',
+      dangerTitle: 'Dangerous action', cautionTitle: 'Please confirm',
+      gotIt: 'Got it', fine: 'Done', err: 'Error',
+      leaveTitle: 'Leaving this site', leaveDesc: 'You are about to leave this site and visit:',
+      stay: 'Stay on this page', proceed: 'Continue',
+      opFailed: 'Action not completed', opDone: 'Action completed',
+      disclaimer: 'Please note: the security and privacy practices of external websites are unrelated to this blog.'
+    }
+  };
+  function tr(k) { return (DICT[LANG] && DICT[LANG][k]) || DICT.zh[k]; }
+
   var CONFIG = window.HM_UI_CONFIG || {};
   var INTERCEPT_EXTERNAL = CONFIG.interceptExternalLinks !== false;
   // 外链白名单（精确匹配，不整域放行）：
@@ -63,12 +87,11 @@
   }
 
   var BYPASS_KEY = 'hm_ext_bypass_';
-  var DISCLAIMER = CONFIG.disclaimer ||
-    '请注意，外部网站的安全性和隐私政策与本博客无关。';
+  var DISCLAIMER = CONFIG.disclaimer || tr('disclaimer');
 
   // 命中这些关键词的文案按「危险操作」渲染（红色主按钮；按钮反转、焦点落在取消）
-  var DANGER_RE = /删除|清空|彻底|不可恢复|移除|注销|释放|覆盖|禁用/;
-  var CAUTION_RE = /退出|重置|离开|切换|修改/;
+  var DANGER_RE = /删除|清空|彻底|不可恢复|移除|注销|释放|覆盖|禁用|delete|purge|wipe|remove|disable|irreversible|destruct/i;
+  var CAUTION_RE = /退出|重置|离开|切换|修改|sign out|reset|leave|switch|modify/i;
 
   // 原生 fallback 引用：必须在接管 window.alert 之前保存，避免降级时递归调用自己
   var NATIVE_ALERT = typeof window.alert === 'function' ? window.alert : null;
@@ -80,7 +103,7 @@
     '        aria-labelledby="hm-title" aria-describedby="hm-desc">' +
     '  <div class="hm-modal-content" tabindex="-1">' +
     '    <div class="hm-modal-body">' +
-    '      <h3 class="hm-modal-title" id="hm-title">提示</h3>' +
+    '      <h3 class="hm-modal-title" id="hm-title"></h3>' +
     '      <p class="hm-modal-desc" id="hm-desc"></p>' +
     '      <div class="hm-modal-url" id="hm-url-box" hidden></div>' +
     '      <div class="hm-modal-note" id="hm-note" hidden></div>' +
@@ -183,7 +206,7 @@
     if (Array.isArray(options.actions) && options.actions.length) {
       return options.actions.map(function (a) {
         return {
-          text: a.text == null ? '确定' : String(a.text),
+          text: a.text == null ? tr('ok') : String(a.text),
           value: typeof a.value === 'undefined' ? true : a.value,
           type: a.type || defaultType,
           autofocus: !!a.autofocus
@@ -196,10 +219,10 @@
     var reverse = options.reverseButtons === true || danger;
     var list = [];
     if (!options.hideCancel) {
-      list.push({ text: options.cancelText || '取消', value: false, type: 'cancel' });
+      list.push({ text: options.cancelText || tr('cancel'), value: false, type: 'cancel' });
     }
     list.push({
-      text: options.confirmText || (danger ? '确认执行' : '确定'),
+      text: options.confirmText || (danger ? tr('confirmExec') : tr('ok')),
       value: true,
       type: options.okType || (danger ? 'danger' : defaultType)
     });
@@ -413,10 +436,10 @@
 
         var actions = normalizeActions(options);
 
-        elTitle.textContent = options.title || '提示';
+        elTitle.textContent = options.title || tr('tip');
 
         var desc = options.desc == null ? '' : String(options.desc);
-        if (options.url && !desc) desc = '您即将离开本站，前往以下外部网站：';
+        if (options.url && !desc) desc = tr('leaveDesc');
         elDesc.textContent = desc;
         elDesc.hidden = !desc;
 
@@ -524,11 +547,11 @@
     options = options || {};
     var tone = options.tone || 'primary';
     return openModal({
-      title: title || '提示',
+      title: title || tr('tip'),
       desc: desc == null ? '' : String(desc),
       tone: tone,
       actions: [{
-        text: options.okText || '我知道了',
+        text: options.okText || tr('gotIt'),
         value: true,
         type: options.okType || tone
       }]
@@ -546,13 +569,13 @@
     var reverse = opts.reverseButtons === true || danger;
 
     var actions = [
-      { text: opts.cancelText || '取消', value: false, type: 'cancel' },
-      { text: opts.okText || (danger ? '确认执行' : '确定'), value: true, type: type }
+      { text: opts.cancelText || tr('cancel'), value: false, type: 'cancel' },
+      { text: opts.okText || (danger ? tr('confirmExec') : tr('ok')), value: true, type: type }
     ];
     if (reverse) actions.reverse();
 
     return openModal({
-      title: title || opts.title || (danger ? '危险操作' : '请确认'),
+      title: title || opts.title || (danger ? tr('dangerTitle') : tr('cautionTitle')),
       desc: desc == null ? '' : String(desc),
       tone: opts.tone || type,
       actions: actions
@@ -586,10 +609,10 @@
     }
 
     var title = el.getAttribute('data-confirm-title') ||
-      (type === 'danger' ? '危险操作' : (type === 'caution' ? '请确认' : '提示'));
+      (type === 'danger' ? tr('dangerTitle') : (type === 'caution' ? tr('cautionTitle') : tr('tip')));
     var okText = el.getAttribute('data-confirm-ok') ||
-      (type === 'danger' ? '确认执行' : '确定');
-    var cancelText = el.getAttribute('data-confirm-cancel') || '取消';
+      (type === 'danger' ? tr('confirmExec') : tr('ok'));
+    var cancelText = el.getAttribute('data-confirm-cancel') || tr('cancel');
 
     // 危险操作反转按钮：左「确认（红）」右「取消」。
     // 配合 pickFocusTarget（聚焦最后一个按钮），Enter 默认落在取消上。
@@ -719,15 +742,15 @@
 
     var targetAttr = a.getAttribute('target');
     window.showHmModal({
-      title: '离开本站',
-      desc: '您即将离开本站，前往以下外部网站：',
+      title: tr('leaveTitle'),
+      desc: tr('leaveDesc'),
       url: url.href,
       note: DISCLAIMER,
       noteType: 'danger',
       tone: 'primary',
       actions: [
-        { text: '留在此页', value: false, type: 'cancel' },
-        { text: '继续前往', value: true, type: 'primary' }
+        { text: tr('stay'), value: false, type: 'cancel' },
+        { text: tr('proceed'), value: true, type: 'primary' }
       ]
     }).then(function (ok) {
       if (!ok) return;
@@ -762,24 +785,24 @@
     if (typeof window.showToast === 'function') {
       // ===== 此处已处理 Top Layer：dialog 打开时 toast 自动搬进 dialog =====
       installToastBridge();
-      if (err) window.showToast('错误', err, 'error');
-      else window.showToast('提示', msg, 'success');
+      if (err) window.showToast(tr('err'), err, 'error');
+      else window.showToast(tr('tip'), msg, 'success');
       return;
     }
 
     if (err) {
       window.showHmModal({
-        title: '操作未完成',
+        title: tr('opFailed'),
         desc: err,
         tone: 'danger',
-        actions: [{ text: '我知道了', value: true, type: 'danger' }]
+        actions: [{ text: tr('gotIt'), value: true, type: 'danger' }]
       });
     } else {
       window.showHmModal({
-        title: '操作成功',
+        title: tr('opDone'),
         desc: msg,
         tone: 'success',
-        actions: [{ text: '好的', value: true, type: 'success' }]
+        actions: [{ text: tr('fine'), value: true, type: 'success' }]
       });
     }
   }

@@ -21,17 +21,20 @@
     { name: 'Node',    re: /node|axios|undici/i }
   ];
 
+  // 未知设备兜底文案由模板按语言注入（logs.ejs body data-*），此处英文仅作异常兜底
+  var UNKNOWN_OS = { name: document.body.dataset.unknownSystem || 'Unknown OS', icon: 'fa-question-circle' };
+
   function detectOS(ua) {
     for (var i = 0; i < OS_RULES.length; i++) {
       if (OS_RULES[i].re.test(ua)) return OS_RULES[i];
     }
-    return { name: '未知系统', icon: 'fa-question-circle' };
+    return UNKNOWN_OS;
   }
   function detectBrowser(ua) {
     for (var i = 0; i < BROWSER_RULES.length; i++) {
       if (BROWSER_RULES[i].re.test(ua)) return BROWSER_RULES[i].name;
     }
-    return '未知浏览器';
+    return document.body.dataset.unknownBrowser || 'Unknown browser';
   }
 
   function fillUA() {

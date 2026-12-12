@@ -46,10 +46,13 @@ const HOME_BANNER_LIMIT = 5;      // 首页 Banner 条数（静态站由最新�
 const SITE_NAME = process.env.SITE_NAME || 'MyBlog';
 let CURRENT_SETTINGS = {};                  // 导出期站点个性化设置（main 中加载后注入模板）
 const SOCIAL_ICONS = { github: 'fab fa-github', email: 'fas fa-envelope', bilibili: 'fab fa-bilibili', zhihu: 'fab fa-zhihu', x: 'fab fa-x-twitter', telegram: 'fab fa-telegram', wechat: 'fab fa-weixin', link: 'fas fa-link' };
-const SOCIAL_LABELS = { github: 'GitHub', email: 'Email', bilibili: 'Bilibili', zhihu: '知乎', x: 'X', telegram: 'Telegram', wechat: '微信', link: '' };
-let SOCIAL_LINKS = [];                      // 导出期社交链接（已解析为数组）
 const LANG = i18n.DEFAULT_LANG;             // 导出默认使用中文
 const t = (key) => i18n.t(LANG, key);       // 导出期翻译函数（注入模板）
+// 平台显示名按导出语言提供（与 app.js res.locals.socialLabels 保持一致）
+const SOCIAL_LABELS = LANG === 'zh'
+  ? { github: 'GitHub', email: 'Email', bilibili: 'Bilibili', zhihu: '知乎', x: 'X', telegram: 'Telegram', wechat: '微信', link: '' }
+  : { github: 'GitHub', email: 'Email', bilibili: 'Bilibili', zhihu: 'Zhihu', x: 'X', telegram: 'Telegram', wechat: 'WeChat', link: '' };
+let SOCIAL_LINKS = [];                      // 导出期社交链接（已解析为数组）
 
 const md = new MarkdownIt({ html: false, linkify: true });
 const DOMPurify = createDOMPurify(new JSDOM('').window);
@@ -135,7 +138,8 @@ async function renderPage(view, data) {
       // 主题完全交给 head 内 theme-init 同步脚本处理（防闪烁）
       isStatic: true,
       fmtTime,
-      t
+      t,
+      lang: LANG
     }
   );
 }

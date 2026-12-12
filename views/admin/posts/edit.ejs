@@ -13,7 +13,12 @@
   <link rel="stylesheet" href="/vendor/tagify.css">
   <%- include('../../partials/brand-color') %>
 </head>
-<body>
+<body data-lang="<%= lang %>"
+      data-msg-title-required="<%= t('posts.editor.titleRequired') %>"
+      data-msg-body-required="<%= t('posts.editor.bodyRequired') %>"
+      data-msg-upload-failed="<%= t('posts.editor.uploadFailed') %>"
+      data-msg-image-title="<%= t('posts.editor.imageBtn') %>"
+      data-msg-image-alt="<%= t('posts.editor.imageAlt') %>">
   <%- include('../../partials/admin-shell-start', { active: 'dashboard', csrfToken }) %>
 
   <div class="admin-container ed-page">

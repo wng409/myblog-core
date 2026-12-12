@@ -13,7 +13,7 @@ async function uploadEditorImage(file) {
   });
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const data = await res.json();
-  if (!data.url) throw new Error(data.error || '返回数据异常');
+  if (!data.url) throw new Error(data.error || 'Malformed server response');
   return data.url;
 }
 
@@ -112,9 +112,9 @@ function initEasyMDE() {
               const url = await uploadEditorImage(input.files[0]);
               const cm = editor.codemirror;
               const pos = cm.getCursor();
-              cm.replaceRange(`![图片](${url})`, pos);
+              cm.replaceRange(`![${document.body.dataset.msgImageAlt || 'image'}](${url})`, pos);
             } catch (e) {
-              const msg = (document.body.dataset.msgUploadFailed || '图片上传失败：') + e.message;
+              const msg = (document.body.dataset.msgUploadFailed || 'Image upload failed: ') + e.message;
               if (typeof window.hmAlert === 'function') {
                 window.hmAlert(msg, '', { tone: 'danger' });
               } else {
@@ -125,7 +125,7 @@ function initEasyMDE() {
           input.click();
         },
         className: 'fa fa-image',
-        title: '上传图片'
+        title: document.body.dataset.msgImageTitle || 'Upload image'
       },
       '|', 'preview', 'side-by-side', 'fullscreen'
     ]
@@ -142,7 +142,7 @@ function initEasyMDE() {
       if (!titleVal) {
         e.preventDefault();
         if (titleInput) titleInput.focus();
-        const msg = document.body.dataset.msgTitleRequired || '标题不能为空，写个标题再保存。';
+        const msg = document.body.dataset.msgTitleRequired || 'The title is empty — give it a title before saving.';
         if (typeof window.hmAlert === 'function') {
           window.hmAlert(msg, '', { tone: 'caution' });
         } else {
@@ -154,7 +154,7 @@ function initEasyMDE() {
       if (!bodyVal) {
         e.preventDefault();
         easyMDE.codemirror.focus();
-        const msg = document.body.dataset.msgBodyRequired || '正文不能为空，写点内容再保存。';
+        const msg = document.body.dataset.msgBodyRequired || 'The body is empty — write something before saving.';
         if (typeof window.hmAlert === 'function') {
           window.hmAlert(msg, '', { tone: 'caution' });
         } else {

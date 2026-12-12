@@ -38,7 +38,7 @@
   var coverMap = {};   // slug -> 封面地址（由首屏 DOM 提取）
 
   // 页面文案（i18n）：由 list.ejs 输出的 .ssg-i18n 元素携带，避免在 JS 中硬编码文案
-  var I18N = { emptyTitle: '', emptyHint: '', prevPage: '', nextPage: '' };
+  var I18N = { emptyTitle: '', emptyHint: '', prevPage: '', nextPage: '', tagsCollapse: '', tagsExpand: '' };
   function collectI18n() {
     var el = document.querySelector('.ssg-i18n');
     if (!el) return;
@@ -46,6 +46,8 @@
     I18N.emptyHint = el.getAttribute('data-empty-hint') || '';
     I18N.prevPage = el.getAttribute('data-prev-page') || '';
     I18N.nextPage = el.getAttribute('data-next-page') || '';
+    I18N.tagsCollapse = el.getAttribute('data-tags-collapse') || '';
+    I18N.tagsExpand = el.getAttribute('data-tags-expand') || '';
   }
 
   // ============================================================
@@ -386,8 +388,8 @@
       expandBtn.addEventListener('click', function () {
         var expanded = chips.classList.toggle('expanded');
         expandBtn.innerHTML = expanded
-          ? '收起 <i class="fas fa-chevron-up"></i>'
-          : '显示全部 <i class="fas fa-chevron-down"></i>';
+          ? (I18N.tagsCollapse || 'Collapse') + ' <i class="fas fa-chevron-up"></i>'
+          : (I18N.tagsExpand || 'Show all') + ' <i class="fas fa-chevron-down"></i>';
       });
     }
   }

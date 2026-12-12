@@ -433,9 +433,11 @@ app.use((req, res, next) => {
   res.locals.lang = currentLang;
   res.locals.t = (key) => i18n.t(currentLang, key);
   res.locals.settings = siteSettings;
-  // 社交链接：图标与显示名映射（模板遍历 social_links 时使用）
+  // 社交链接：图标与显示名映射（模板遍历 social_links 时使用）；平台名按站点语言显示
   res.locals.socialIcons = { github: 'fab fa-github', email: 'fas fa-envelope', bilibili: 'fab fa-bilibili', zhihu: 'fab fa-zhihu', x: 'fab fa-x-twitter', telegram: 'fab fa-telegram', wechat: 'fab fa-weixin', link: 'fas fa-link' };
-  res.locals.socialLabels = { github: 'GitHub', email: 'Email', bilibili: 'Bilibili', zhihu: '知乎', x: 'X', telegram: 'Telegram', wechat: '微信', link: '' };
+  res.locals.socialLabels = currentLang === 'zh'
+    ? { github: 'GitHub', email: 'Email', bilibili: 'Bilibili', zhihu: '知乎', x: 'X', telegram: 'Telegram', wechat: '微信', link: '' }
+    : { github: 'GitHub', email: 'Email', bilibili: 'Bilibili', zhihu: 'Zhihu', x: 'X', telegram: 'Telegram', wechat: 'WeChat', link: '' };
   next();
 });
 
@@ -665,7 +667,9 @@ const upload = multer({
     if (allowedMime.includes(file.mimetype) && allowedExt.includes(ext)) {
       cb(null, true);
     } else {
-      cb(new Error('只允许上传 JPEG、PNG、GIF、WebP 图片'), false);
+      const err = new Error(i18n.t(currentLang, 'admin.upload.err.typeNotAllowed'));
+      err.code = 'UPLOAD_TYPE_NOT_ALLOWED';
+      cb(err, false);
     }
   }
 });
@@ -712,7 +716,7 @@ function verifyImageMagic(req, res, next) {
 
     if (!ok) {
       try { fs.unlinkSync(file.path); } catch (e) {}
-      return res.status(400).send('文件内容与扩展名不符，已拒绝上传');
+      return res.status(400).send(i18n.t(currentLang, 'admin.upload.err.magicMismatch'));
     }
   }
   next();
@@ -1776,16 +1780,17 @@ app.get('/err/:code', (req, res) => {
   if (!Number.isInteger(code) || code < 400 || code > 599) {
     return res.status(400).send(users.errorPage({
       status: 400,
-      title: t('error.400.title') || t('error.defaultTitle'),
-      message: t('error.400.message') || t('error.defaultMsg'),
+      title: t('error.400.title', t('error.defaultTitle')),
+      message: t('error.400.message', t('error.defaultMsg')),
       backUrl: '/', lang: currentLang
     }));
   }
 
   res.status(code).send(users.errorPage({
     status: code,
-    title: t('error.' + code + '.title') || t('error.defaultTitle'),
-    message: t('error.' + code + '.message') || t('error.defaultMsg'),
+    // t() 的第三参数为缺词兜底：key 缺失时才回落默认文案（此前用 || 判断会因「缺词返回 key」而失效）
+    title: t('error.' + code + '.title', t('error.defaultTitle')),
+    message: t('error.' + code + '.message', t('error.defaultMsg')),
     backUrl: '/',
     lang: currentLang
   }));
@@ -1853,7 +1858,7 @@ app.use((err, req, res, next) => {
       backUrl: '/admin', backText: t('error.backAdmin')
     }));
   }
-  if (err.message && err.message.includes('只允许上传')) {
+  if (err.code === 'UPLOAD_TYPE_NOT_ALLOWED') {
     return res.status(400).send(p({
       status: 400, title: t('error.fileType.title'), message: err.message,
       backUrl: '/admin', backText: t('error.backAdmin')
