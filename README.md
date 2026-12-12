@@ -466,6 +466,14 @@ node -e "const a=Object.keys(require('./lib/i18n/zh.js')),b=Object.keys(require(
 - Social URLs now accept `http://` and scheme-less input (normalised to `https://`); unsafe-character filtering is unchanged.
 - Adjusted the social row widths: the type selector is fixed at 120px and the URL input takes the remaining space; both still stack on mobile.
 
+**i18n completeness (hard-coded strings removed across the site)**
+
+- `public/js/hm-ui.js` now ships a built-in zh / en dictionary (switched by `body[data-lang]`, falling back to Chinese for missing entries); dialogs, confirms, external-link warnings and the tone-detection regexes all support both languages. The core copy of `hm-ui.js` diverges from the main site from this point (the main site stays Chinese-only).
+- All admin interaction scripts (post editor, site settings, home settings, activity logs, login page, static-site search) now receive their strings via language-aware `data-*` attributes injected by the templates, keeping only English fallbacks — English sites no longer show Chinese popups or placeholders.
+- The editor page body injects `data-msg-*` so title/body validation and image-upload errors go through i18n; the home carousel buttons use interpolated `home.carousel.slideN` aria-labels; social platform names now render per site language (知乎 / Zhihu, 微信 / WeChat).
+- Upload type/content validation errors are localised and matched via an `err.code` marker instead of Chinese message matching; the error-page missing-key fallback is fixed to the `t(lang, key, fallback)` form (the previous `||` pattern never triggered because `t()` returns the key itself on a miss).
+- Added 14 keys and removed 48 unreferenced ones; all four languages (zh / en / classical / mars) are aligned at 388 keys, so switching languages no longer falls back to Chinese.
+
 ### v1.2.1 — 2026-12-05
 
 **Security**
