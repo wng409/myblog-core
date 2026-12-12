@@ -144,6 +144,7 @@ myblog-core/
 - Node.js v22 LTS
 - npm 10+
 - 编译工具（安装 `sqlite3` 原生模块时需要）：`build-essential`、`python3`
+- `python3-setuptools`（Python 3.12+ 必需）：Python 3.12 起移除了 `distutils`，缺少该包会导致 `sqlite3` 原生模块编译失败
 
 ## 安装与运行
 
@@ -160,9 +161,9 @@ npm start
 ```
 
 **方式二：基于 Release 发行版（适合开箱即用 / 快速部署）**
-如果下载的是 Release 中的 `myblog-1.1.2.tgz`，请直接使用 `npm install` 本地安装，无需 lockfile：
+如果下载的是 Release 中的 `myblog-1.2.1.tgz`，请直接使用 `npm install` 本地安装，无需 lockfile：
 ```bash
-tar -xzf myblog-1.1.2.tgz
+tar -xzf myblog-1.2.1.tgz
 cd package
 cp .env.example .env  # 记得修改 NODE_ENV 和 SESSION_SECRET
 npm install
@@ -206,13 +207,13 @@ docker compose up -d --build
 不使用 Compose 时：
 
 ```bash
-docker build -t myblog-core:1.1.2 .
+docker build -t myblog-core:1.2.1 .
 docker run -d --name myblog -p 3000:3000 \
   --env-file .env \
   -v myblog-db:/app/db \
   -v myblog-sessions:/app/sessions \
   -v myblog-uploads:/app/public/uploads \
-  myblog-core:1.1.2
+  myblog-core:1.2.1
 ```
 
 注意事项：

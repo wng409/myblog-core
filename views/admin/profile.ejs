@@ -54,11 +54,11 @@
         </div>
         <div class="form-group">
           <label><%= t('profile.newPassword') %></label>
-          <input type="password" name="newPassword" required minlength="6" autocomplete="new-password">
+          <input type="password" name="newPassword" required minlength="10" autocomplete="new-password">
         </div>
         <div class="form-group">
           <label><%= t('profile.confirmPassword') %></label>
-          <input type="password" name="confirmPassword" required minlength="6" autocomplete="new-password">
+          <input type="password" name="confirmPassword" required minlength="10" autocomplete="new-password">
         </div>
         <button type="submit" class="btn"><%= t('profile.updatePassword') %></button>
       </form>

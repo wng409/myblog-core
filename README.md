@@ -145,6 +145,7 @@ myblog-core/
 - Node.js v22 LTS
 - npm 10+
 - Build tools (required for `sqlite3` native module): `build-essential`, `python3`
+- `python3-setuptools` (required on Python 3.12+): `distutils` was removed in Python 3.12, so this package is needed to build the `sqlite3` native module
 
 ## Installation & Run
 
@@ -161,9 +162,9 @@ npm start
 ```
 
 **Option 2: From Release Tarball (For quick deployment)**
-If you downloaded the `myblog-1.1.2.tgz` from the Release page, use `npm install` to unpack and install dependencies:
+If you downloaded the `myblog-1.2.1.tgz` from the Release page, use `npm install` to unpack and install dependencies:
 ```bash
-tar -xzf myblog-1.1.2.tgz
+tar -xzf myblog-1.2.1.tgz
 cd package
 cp .env.example .env  # Edit NODE_ENV (dev/prod) and SESSION_SECRET
 npm install
@@ -207,13 +208,13 @@ Then open <http://localhost:3000>. Database, sessions and uploads are stored in 
 Without Compose:
 
 ```bash
-docker build -t myblog-core:1.1.2 .
+docker build -t myblog-core:1.2.1 .
 docker run -d --name myblog -p 3000:3000 \
   --env-file .env \
   -v myblog-db:/app/db \
   -v myblog-sessions:/app/sessions \
   -v myblog-uploads:/app/public/uploads \
-  myblog-core:1.1.2
+  myblog-core:1.2.1
 ```
 
 Notes:
