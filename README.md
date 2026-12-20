@@ -26,7 +26,7 @@
 | Capability | This Repo (core, MIT) | Complete Version (Private, Proprietary) |
 | --- | :---: | :---: |
 | Frontend display + Article system | Yes | Yes |
-| Plugin shortcodes (callout / Bilibili) | Yes | Yes (more plugins) |
+| Plugin shortcodes (callout / Bilibili / YouTube) | Yes | Yes (more plugins) |
 | Static site export (SSG) | Yes | Yes |
 | Admin Panel (Single Administrator) | Yes | Yes |
 | Markdown writing + Image upload | Yes | Yes |
@@ -95,7 +95,7 @@ In an era where deploying a blog often requires going to the cloud, buying DDoS 
 - Profile: Modify username (including the built-in `admin` account) and password
 - Internationalization: Switch the site language (Simplified Chinese / English / Classical Chinese / Martian) in Homepage settings
 - Static export: `npm run export` renders a public `dist/` site from `scripts/export.js`
-- Plugin system: manifest-driven `plugins/plugins.json` with content plugins `callout` and `bilibili`, editor toolbar picker, server-rendered slots + same-origin runtime; vote/rating/anonymous likes are intentionally not bundled (they need multi-user accounts or an external Worker)
+- Plugin system: manifest-driven `plugins/plugins.json` with content plugins `callout`, `bilibili` and `youtube`, editor toolbar picker, server-rendered slots + same-origin runtime; vote/rating/anonymous likes are intentionally not bundled (they need multi-user accounts or an external Worker)
 - Shared UI foundation: HarmonyOS-style native dialog / toast, capsule pagination, unified admin buttons and forms, editor back / action-bar skeleton, filter tabs and dark-mode adaptations (synced from the main site without private business logic)
 
 ## Plugins: Usage & Development
@@ -122,6 +122,15 @@ Supports **bold**, lists and links.
 ```
 
 `bvid` must be a valid BV id, or pass `src="https://player.bilibili.com/player.html?..."` (only HTTPS `player.bilibili.com/player.html` is accepted). The server renders a safe slot with a fallback link; the client runtime creates the iframe only after re-validating the URL.
+
+**YouTube video** — embed shortcode:
+
+```markdown
+[[youtube id="dQw4w9WgXcQ"]]
+[[youtube url="https://www.youtube.com/watch?v=dQw4w9WgXcQ" title="Demo"]]
+```
+
+`id` is the 11-character video id; `url` accepts `youtube.com/watch?v=`, `youtu.be/`, `/shorts/`, `/live/` and `/embed/` links (HTTPS only). The server renders a slot with a fallback link, and the runtime loads `https://www.youtube-nocookie.com/embed/<id>` after re-validating the URL.
 
 Notes:
 
@@ -202,7 +211,7 @@ myblog-core/
 |-- scripts/
 |   |-- export.js          # SSG static export (public assets only)
 |-- plugins/
-|   |-- plugins.json       # Enabled plugin manifest (callout / bilibili)
+|   |-- plugins.json       # Enabled plugin manifest (callout / bilibili / youtube)
 |-- lib/
 |   |-- users.js           # Accounts, Auth, Logs, Error pages
 |   |-- plugins/           # registry.js (manifest validation) + shortcodes.js (markdown-it rules)
@@ -214,7 +223,7 @@ myblog-core/
 |   |-- js/{main.js,theme.js,popover-position.js,page-theme.js,plugins-runtime.js,posts.js,static-search.js,toast.js,
 |   |        admin-sidebar.js,admin-ui.js,admin-settings.js,
 |   |        admin-logs.js,admin-editor.js,login.js,easymde.min.js}
-|   |-- plugins/{callout,bilibili}/client/{index.js,style.css}
+|   |-- plugins/{callout,bilibili,youtube}/client/{index.js,style.css}
 |   |-- uploads/           # Runtime uploads
 |-- views/                 # EJS templates
 |   |-- layouts/           # Frontend layouts
@@ -538,13 +547,13 @@ node -e "const a=Object.keys(require('./lib/i18n/zh.js')),b=Object.keys(require(
 
 **Plugin system + UI / security sync (2026-12-20)**
 
-- Added a manifest-driven shortcode plugin framework (`plugins/plugins.json`, `lib/plugins/registry.js`, `lib/plugins/shortcodes.js`) and bundled content plugins `callout` and `bilibili`; same-origin runtime `public/js/plugins-runtime.js` mounts slots on the client, and the editor toolbar gets an insert-plugin picker.
+- Added a manifest-driven shortcode plugin framework (`plugins/plugins.json`, `lib/plugins/registry.js`, `lib/plugins/shortcodes.js`) and bundled content plugins `callout`, `bilibili` and `youtube`; same-origin runtime `public/js/plugins-runtime.js` mounts slots on the client, and the editor toolbar gets an insert-plugin picker.
 - Static export renders plugin slots, injects plugin CSS/scripts/config only on matching pages, and keeps `plugins/plugins.json` out of `dist/`; `toExcerpt` strips shortcode blocks.
 - Intentionally excluded closed-source/private capabilities: no anonymous likes Worker, no vote/rating (require multi-user accounts), no comments/moments/status monitor/backup/Cloudflare config or personal data.
 - Error page switched to the hmui-style frosted card (24px card, 23px capsule buttons, 14px message block) with light/dark theme support via `public/js/page-theme.js`.
 - Article detail back button now uses the admin capsule style and turns theme colour on hover; theme colour output is sanitized by `lib/view-safe.js`.
 - Theme dropdown now uses viewport-aware `public/js/popover-position.js` (portal to body, flip on overflow/obstacles, touch-point anchoring, rAF throttling); `lib/render.js` reuses a module-level Intl formatter.
-- i18n: added `plugins.*` keys; all four languages aligned at 393 keys.
+- i18n: added `plugins.*` keys; all four languages aligned at 395 keys.
 
 **UI foundation (synced from the main site, business logic removed)**
 
@@ -571,7 +580,7 @@ node -e "const a=Object.keys(require('./lib/i18n/zh.js')),b=Object.keys(require(
 - All admin interaction scripts (post editor, site settings, home settings, activity logs, login page, static-site search) now receive their strings via language-aware `data-*` attributes injected by the templates, keeping only English fallbacks — English sites no longer show Chinese popups or placeholders.
 - The editor page body injects `data-msg-*` so title/body validation and image-upload errors go through i18n; the home carousel buttons use interpolated `home.carousel.slideN` aria-labels; social platform names now render per site language (知乎 / Zhihu, 微信 / WeChat).
 - Upload type/content validation errors are localised and matched via an `err.code` marker instead of Chinese message matching; the error-page missing-key fallback is fixed to the `t(lang, key, fallback)` form (the previous `||` pattern never triggered because `t()` returns the key itself on a miss).
-- Added 14 keys and removed 48 unreferenced ones; all four languages (zh / en / classical / mars) were aligned at 388 keys (now 393), so switching languages no longer falls back to Chinese.
+- Added 14 keys and removed 48 unreferenced ones; all four languages (zh / en / classical / mars) were aligned at 388 keys (now 395), so switching languages no longer falls back to Chinese.
 
 ### v1.2.1 — 2026-12-05
 

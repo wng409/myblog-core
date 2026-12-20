@@ -1,15 +1,33 @@
 {
   "schemaVersion": 1,
-  "enabled": ["callout", "bilibili"],
+  "enabled": [
+    "callout",
+    "bilibili",
+    "youtube"
+  ],
   "plugins": {
     "callout": {
       "name": "Callout",
       "version": "1.0.0",
-      "scope": ["static", "dynamic"],
-      "pages": ["post-detail"],
+      "scope": [
+        "static",
+        "dynamic"
+      ],
+      "pages": [
+        "post-detail"
+      ],
       "entry": "/plugins/callout/client/index.js",
       "style": "/plugins/callout/client/style.css",
-      "shortcodes": [{ "name": "callout", "type": "block", "args": ["type", "title"] }],
+      "shortcodes": [
+        {
+          "name": "callout",
+          "type": "block",
+          "args": [
+            "type",
+            "title"
+          ]
+        }
+      ],
       "editor": {
         "label": "Callout",
         "icon": "fa-circle-info",
@@ -19,15 +37,60 @@
     "bilibili": {
       "name": "Bilibili",
       "version": "1.0.0",
-      "scope": ["static", "dynamic"],
-      "pages": ["post-detail"],
+      "scope": [
+        "static",
+        "dynamic"
+      ],
+      "pages": [
+        "post-detail"
+      ],
       "entry": "/plugins/bilibili/client/index.js",
       "style": "/plugins/bilibili/client/style.css",
-      "shortcodes": [{ "name": "bilibili", "type": "embed", "args": ["bvid", "src", "page", "title"] }],
+      "shortcodes": [
+        {
+          "name": "bilibili",
+          "type": "embed",
+          "args": [
+            "bvid",
+            "src",
+            "page",
+            "title"
+          ]
+        }
+      ],
       "editor": {
         "label": "Bilibili",
         "icon": "fa-bilibili",
         "insert": "[[bilibili bvid=\"\"]]"
+      }
+    },
+    "youtube": {
+      "name": "YouTube",
+      "version": "1.0.0",
+      "scope": [
+        "static",
+        "dynamic"
+      ],
+      "pages": [
+        "post-detail"
+      ],
+      "entry": "/plugins/youtube/client/index.js",
+      "style": "/plugins/youtube/client/style.css",
+      "shortcodes": [
+        {
+          "name": "youtube",
+          "type": "embed",
+          "args": [
+            "id",
+            "url",
+            "title"
+          ]
+        }
+      ],
+      "editor": {
+        "label": "YouTube",
+        "icon": "fa-youtube",
+        "insert": "[[youtube id=\"\"]]"
       }
     }
   }

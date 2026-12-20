@@ -409,7 +409,7 @@ app.use(helmet({
       fontSrc: ["'self'", "https:", "data:"],
       connectSrc: ["'self'"],
       objectSrc: ["'none'"],
-      frameSrc: ["'self'", "https://player.bilibili.com", "https://www.bilibili.com"],
+      frameSrc: ["'self'", "https://player.bilibili.com", "https://www.bilibili.com", "https://www.youtube-nocookie.com", "https://www.youtube.com"],
       baseUri: ["'self'"],
       formAction: ["'self'"],
       frameAncestors: ["'self'"]
