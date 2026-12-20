@@ -7,6 +7,10 @@ const sqlite3 = require('sqlite3').verbose();
 const multer = require('multer');
 const MarkdownIt = require('markdown-it');
 const md = new MarkdownIt({ html: false, linkify: true });
+const pluginRegistry = require('./lib/plugins/registry');
+const { createShortcodePlugin, stripShortcodes } = require('./lib/plugins/shortcodes');
+const { safeThemeColor, safeCssUrl } = require('./lib/view-safe');
+md.use(createShortcodePlugin(pluginRegistry.getShortcodeSpecs()));
 const expressLayouts = require('express-ejs-layouts');
 const users = require('./lib/users');
 const { normalizeTags, parseTags, escapeLike } = require('./lib/tags');
@@ -15,6 +19,17 @@ const { normalizeTags, parseTags, escapeLike } = require('./lib/tags');
 const DUMMY_PASSWORD_HASH = users.hashPassword('dummy_password_for_timing_protection');
 const i18n = require('./lib/i18n');
 let currentLang = i18n.DEFAULT_LANG;
+
+function getEditorPlugins() {
+  return pluginRegistry.getEditorConfig().map(function (p) {
+    return {
+      id: p.id,
+      label: i18n.t(currentLang, 'plugins.' + p.id + '.name', p.label),
+      icon: p.icon,
+      insert: i18n.t(currentLang, 'plugins.' + p.id + '.insert', p.insert)
+    };
+  });
+}
 
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
@@ -38,12 +53,13 @@ const DOMPurify = createDOMPurify(window);
 const mdCache = new Map();
 const MD_CACHE_MAX = 100;
 
-function renderMarkdownCached(content, updated_at, slug) {
-  const cacheKey = `${slug}_${updated_at}`;
+function renderMarkdownCached(content, updated_at, slug, ctx) {
+  const pluginCtx = ctx || {};
+  const cacheKey = `${slug}_${updated_at}_${pluginRegistry.getPipelineVersion()}_${pluginCtx.isStatic ? 's' : 'd'}_${pluginCtx.postId != null ? Number(pluginCtx.postId) : ''}_${pluginCtx.lang || ''}`;
   if (mdCache.has(cacheKey)) {
     return mdCache.get(cacheKey);
   }
-  const html = DOMPurify.sanitize(md.render(content || ''));
+  const html = DOMPurify.sanitize(md.render(content || '', { pluginCtx }));
   if (mdCache.size >= MD_CACHE_MAX) {
     // 移除最早插入的一条
     const firstKey = mdCache.keys().next().value;
@@ -56,7 +72,7 @@ function renderMarkdownCached(content, updated_at, slug) {
 // 列表/首页摘要：去掉 Markdown 标记与 HTML 标签，压缩空白后截断（默认 150 字）
 function toExcerpt(raw, max) {
   const limit = max || 150;
-  const text = String(raw || '')
+  const text = stripShortcodes(String(raw || ''))
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -433,6 +449,8 @@ app.use((req, res, next) => {
   res.locals.lang = currentLang;
   res.locals.t = (key) => i18n.t(currentLang, key);
   res.locals.settings = siteSettings;
+  res.locals.safeThemeColor = safeThemeColor;
+  res.locals.safeCssUrl = safeCssUrl;
   // 社交链接：图标与显示名映射（模板遍历 social_links 时使用）；平台名按站点语言显示
   res.locals.socialIcons = { github: 'fab fa-github', email: 'fas fa-envelope', bilibili: 'fab fa-bilibili', zhihu: 'fab fa-zhihu', x: 'fab fa-x-twitter', telegram: 'fab fa-telegram', wechat: 'fab fa-weixin', link: 'fas fa-link' };
   res.locals.socialLabels = currentLang === 'zh'
@@ -931,12 +949,22 @@ app.get('/posts', (req, res) => {
 app.get('/posts/:slug', (req, res) => {
   getPostBySlug(req.params.slug, (err, post) => {
     if (err || !post) return res.status(404).send(users.errorPage({ status: 404, title: i18n.t(currentLang, 'error.404.title'), message: i18n.t(currentLang, 'error.404.message'), lang: currentLang }));
-    post.htmlContent = renderMarkdownCached(post.content, post.updated_at, post.slug);
+    const pluginCtx = {
+      isStatic: false,
+      isLoggedIn: !!(req.session && req.session.user),
+      postId: post.id,
+      slug: post.slug,
+      lang: currentLang
+    };
+    post.htmlContent = renderMarkdownCached(post.content, post.updated_at, post.slug, pluginCtx);
     post.tagList = parseTags(post.tags);
+    const pluginsView = pluginRegistry.getPluginView({
+      scope: 'dynamic', pageType: 'post-detail', postId: post.id, slug: post.slug, lang: currentLang
+    });
     getAllTags((err, tags) => {
       if (err) tags = [];
       res.render('posts/detail', {
-        title: post.title, post, tags,
+        title: post.title, post, tags, pluginsView,
         darkMode: (req.session && req.session.darkMode) || false
       });
     });
@@ -1120,7 +1148,8 @@ app.get('/admin/posts/new', authOnly, csrfProtection, (req, res) => {
     res.render('admin/posts/edit', {
       layout: false, post: null, action: '/admin/posts',
       error: req.query.err || null,
-      csrfToken: req.csrfToken(), allTags: allTags || []
+      csrfToken: req.csrfToken(), allTags: allTags || [],
+      editorPlugins: getEditorPlugins()
     });
   });
 });
@@ -1133,7 +1162,8 @@ app.get('/admin/posts/edit/:id', authOnly, csrfProtection, (req, res) => {
       res.render('admin/posts/edit', {
         layout: false, post, action: `/admin/posts/${post.id}`,
         error: req.query.err || null,
-        csrfToken: req.csrfToken(), allTags: allTags || []
+        csrfToken: req.csrfToken(), allTags: allTags || [],
+        editorPlugins: getEditorPlugins()
       });
     });
   });

@@ -3034,3 +3034,30 @@ input[type="color"] {
   .ed-actions-inner { gap: 12px; }
   .ed-btn { flex: 1; padding: 0; font-size: 16px; }
 }
+
+/* 插件插入选择器（文章编辑页 EasyMDE 工具栏） */
+.plugin-insert-picker {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.plugin-insert-picker .hm-select-trigger {
+  width: auto;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  gap: 4px;
+}
+.plugin-insert-picker .hm-select-options {
+  left: 0;
+  right: auto;
+  min-width: 180px;
+  width: max-content;
+  max-width: 260px;
+  z-index: 130;
+}
+.plugin-insert-picker .hm-select-options li[data-value=""] { display: none; }

@@ -678,23 +678,41 @@
   border-top: 1px solid var(--border);
 }
 
+/* 与后台 .btn-secondary 同款鸿蒙胶囊按钮（36px 高 / 18px 圆角 / 1px 边框） */
 .detail-back {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 8px 16px;
-  border-radius: 8px;
-  background: var(--surface-muted);
-  color: var(--text-muted);
-  font-size: 14px;
+  height: 36px;
+  min-width: 80px;
+  padding: 0 20px;
+  border-radius: 18px;
+  background: var(--card-bg);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  font-size: 13.5px;
   font-weight: 500;
+  line-height: 1;
   text-decoration: none;
-  transition: all 0.2s ease;
+  cursor: pointer;
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .12s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
+.detail-back i {
+  font-size: 12px;
+}
+
+/* 悬停变站点动态主题色（--primary 来自后台主题色 --brand-color，不写死色值） */
 .detail-back:hover {
   background: var(--primary);
+  border-color: var(--primary);
   color: #fff;
+}
+
+.detail-back:active {
+  transform: scale(.97);
 }
 
 @media (max-width: 768px) {

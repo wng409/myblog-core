@@ -26,6 +26,7 @@
 | 能力 | 本仓库（core，MIT） | 完整版（私有，Proprietary） |
 | --- | :---: | :---: |
 | 前台展示 + 文章系统 | 是 | 是 |
+| 插件短代码（callout / B 站视频） | 是 | 是（更多插件） |
 | 后台管理（单管理员） | 是 | 是 |
 | Markdown 写作 + 图片上传 | 是 | 是 |
 | 深色模式 / 移动端适配 | 是 | 是 |
@@ -74,13 +75,14 @@
 - **上传失败回收**：文件落盘后若校验或入库失败，立即删除已落盘文件（文章封面、站点 Logo/头像），避免孤儿文件堆积。
 - **设置并发保护**：「首页设置」表单会携带 Banner 配置的版本快照（`bannerVersion`），与库中当前值不一致时拒绝保存并提示「页面数据已过期」，避免早先打开、未刷新的旧页面覆盖甚至清空最新 Banner。
 - **反向代理友好**：默认不信任代理头。在 `.env` 设置 `TRUST_PROXY=1` 后开启 `trust proxy`，正确识别 `X-Forwarded-For`。
+- **模板 CSS 兜底**：主题色 / CSS URL 输出前经 `lib/view-safe.js` 清洗，避免破坏内联样式或注入额外声明。
 
 ## core 功能
 
 **前台**
 - 首页：Banner 轮播 + 推荐文章 + 最新文章
 - 文章列表：标签筛选、关键词搜索、时间排序
-- 文章详情：Markdown 渲染、B 站视频嵌入
+- 文章详情：Markdown 渲染、插件短代码（`[[callout]]` / `[[bilibili]]`，客户端运行时 + 静态导出）、旧 B 站 iframe 字段
 - 移动端适配 + 深色模式（跟随系统 / 浅色 / 深色）
 
 **后台（单管理员账号）**
@@ -92,6 +94,7 @@
 - 个人资料：修改用户名（含内置 `admin` 账号）与密码
 - 多语言切换：在「首页设置」中切换前台语言（简体中文 / English / 文言文 / 火星文）
 - 静态导出：`npm run export` 通过 `scripts/export.js` 生成公开的 `dist/` 静态站
+- 插件系统：清单驱动 `plugins/plugins.json`，内置内容插件 `callout` 与 `bilibili`，编辑页工具栏可插入短代码，服务端渲染 slot + 同源客户端运行时；投票/评分/匿名点赞刻意不纳入（依赖多用户账号或外部 Worker）
 - 通用 UI 基建：鸿蒙风原生弹窗 / Toast、胶囊分页、统一后台按钮与表单、编辑页返回 / 操作栏骨架、筛选 Tabs、暗色适配（从主站同步，不含私有业务）
 
 ## 技术栈
@@ -116,15 +119,20 @@ myblog-core/
 |-- app.js                 # 应用入口：路由 + 中间件
 |-- scripts/
 |   |-- export.js          # SSG 静态导出（仅公开资产）
+|-- plugins/
+|   |-- plugins.json       # 启用插件清单（callout / bilibili）
 |-- lib/
 |   |-- users.js           # 账号、鉴权、日志、错误页
+|   |-- plugins/           # registry.js（清单校验）+ shortcodes.js（markdown-it 规则）
+|   |-- view-safe.js       # safeThemeColor / safeCssUrl
 |   |-- i18n/              # 简体中文 / English / 文言文 / 火星文词典
 |-- public/                # 静态资源
 |   |-- css/{style.css,admin.css,site-v5.css,admin-v5.css,hm-ui.css,all.min.css,easymde.min.css}
 |   |-- HarmonyOS_Sans_Regular.ttf   # 内置界面字体（许可声明见下文）
-|   |-- js/{main.js,theme.js,posts.js,static-search.js,toast.js,
+|   |-- js/{main.js,theme.js,popover-position.js,page-theme.js,plugins-runtime.js,posts.js,static-search.js,toast.js,
 |   |        admin-sidebar.js,admin-ui.js,admin-settings.js,
 |   |        admin-logs.js,admin-editor.js,login.js,easymde.min.js}
+|   |-- plugins/{callout,bilibili}/client/{index.js,style.css}
 |   |-- uploads/           # 运行时上传目录
 |-- views/                 # EJS 模板
 |   |-- layouts/           # 前台布局
@@ -446,6 +454,16 @@ node -e "const a=Object.keys(require('./lib/i18n/zh.js')),b=Object.keys(require(
 
 ### 未发布 — 2026-12-12
 
+**插件系统 + UI / 安全同步（2026-12-20）**
+
+- 新增清单驱动的短代码插件框架（`plugins/plugins.json`、`lib/plugins/registry.js`、`lib/plugins/shortcodes.js`），内置内容插件 `callout` 与 `bilibili`；同源运行时 `public/js/plugins-runtime.js` 在客户端挂载 slot，编辑页工具栏新增「插入插件」选择器。
+- 静态导出渲染插件 slot，仅向匹配页面注入插件 CSS/脚本/配置，`plugins/plugins.json` 不进入 `dist/`；摘要函数会剥离短代码块。
+- 明确不移植闭源/私有能力：匿名点赞 Worker、投票/评分（依赖多用户账号）、评论、动态、状态监控、备份、Cloudflare 配置与个人数据均不纳入。
+- 错误页改为 hmui 风格毛玻璃卡片（24px 卡片、23px 胶囊按钮、14px 消息块），通过 `public/js/page-theme.js` 跟随站点深浅色。
+- 文章详情返回按钮改为后台同款胶囊按钮，悬停跟随动态主题色；主题色输出经 `lib/view-safe.js` 清洗。
+- 主题下拉改用视口感知 `public/js/popover-position.js`（portal 到 body、越界/遮挡翻转、触点定位、rAF 节流）；`lib/render.js` 复用模块级 Intl 格式化实例。
+- 多语言：新增 `plugins.*` key，四种语言对齐到 393 个 key。
+
 **UI 基建（从主站同步，已剥离业务逻辑）**
 
 - `public/js/hm-ui.js` 升级为原生 `<dialog>` 实现，补齐 Toast 桥接、外链安全校验与不支持 dialog 时的降级；弹窗改为无图标毛玻璃视觉，样式见 `public/css/hm-ui.css`。
@@ -471,7 +489,7 @@ node -e "const a=Object.keys(require('./lib/i18n/zh.js')),b=Object.keys(require(
 - 各后台交互脚本（文章编辑器、站点设置、首页设置、操作日志、登录页、静态站搜索）的提示文案全部改为模板按语言注入 `data-*`，前端仅保留英文兜底——英文站不再出现中文弹窗与占位符。
 - 编辑页 body 注入 `data-msg-*`，标题 / 正文校验与图片上传提示走 i18n；首页轮播按钮 aria-label 走 `home.carousel.slideN` 插值；社交平台名（知乎 / 微信）按站点语言显示「知乎 / Zhihu」「微信 / WeChat」。
 - 上传类型 / 内容校验错误改走 i18n，并以 `err.code` 标记替代中文文案匹配；错误页缺词兜底修正为 `t(lang, key, fallback)` 形式（此前 `||` 写法因缺词返回 key 永不生效）。
-- 语言文件新增 14 个 key、移除 48 个无引用死 key，四种语言（zh / en / classical / mars）全部对齐 388 个 key，切换语言不再回退中文。
+- 语言文件新增 14 个 key、移除 48 个无引用死 key，四种语言（zh / en / classical / mars）全部对齐 388 个 key（当前 393），切换语言不再回退中文。
 
 ### v1.2.1 — 2026-12-05
 

@@ -1,0 +1,44 @@
+.plugin-callout {
+  margin: 18px 0;
+  padding: 14px 18px;
+  border-radius: 10px;
+  border: 1px solid #bfdbfe;
+  border-left: 4px solid #3b82f6;
+  background: #eff6ff;
+  color: #1e3a5f;
+  line-height: 1.7;
+}
+.plugin-callout-title {
+  font-weight: 700;
+  margin-bottom: 6px;
+  font-size: 0.98rem;
+}
+.plugin-callout-body > :last-child { margin-bottom: 0; }
+.plugin-callout-body > :first-child { margin-top: 0; }
+.plugin-callout--info { border-color: #c7d2fe; border-left-color: #6366f1; background: #eef2ff; color: #312e81; }
+.plugin-callout--warn { border-color: #fde68a; border-left-color: #f59e0b; background: #fffbeb; color: #78350f; }
+.plugin-callout--danger { border-color: #fecaca; border-left-color: #ef4444; background: #fef2f2; color: #7f1d1d; }
+/* 深色模式：主题脚本把 .dark 类挂在 <html> 上（手动深色与跟随系统深色均命中 html.dark）。
+   浅色左侧强调边在深色下保留各类型原色，避免被 border-color 简写覆盖成暗色。 */
+html.dark .plugin-callout {
+  border-color: #1e3a5f;
+  border-left-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.12);
+  color: #cfe3ff;
+}
+html.dark .plugin-callout--info { border-color: #312e81; border-left-color: #6366f1; background: rgba(99, 102, 241, 0.16); color: #dfe3ff; }
+html.dark .plugin-callout--warn { border-color: #78350f; border-left-color: #f59e0b; background: rgba(245, 158, 11, 0.14); color: #fde8c2; }
+html.dark .plugin-callout--danger { border-color: #7f1d1d; border-left-color: #ef4444; background: rgba(239, 68, 68, 0.14); color: #fecaca; }
+
+/* 无脚本/首帧回退：跟随系统深色且未显式选择浅色时，四类提示框都要有深色样式 */
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .plugin-callout {
+    border-color: #1e3a5f;
+    border-left-color: #3b82f6;
+    background: rgba(59, 130, 246, 0.12);
+    color: #cfe3ff;
+  }
+  html:not([data-theme="light"]) .plugin-callout--info { border-color: #312e81; border-left-color: #6366f1; background: rgba(99, 102, 241, 0.16); color: #dfe3ff; }
+  html:not([data-theme="light"]) .plugin-callout--warn { border-color: #78350f; border-left-color: #f59e0b; background: rgba(245, 158, 11, 0.14); color: #fde8c2; }
+  html:not([data-theme="light"]) .plugin-callout--danger { border-color: #7f1d1d; border-left-color: #ef4444; background: rgba(239, 68, 68, 0.14); color: #fecaca; }
+}

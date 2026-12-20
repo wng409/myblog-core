@@ -22,11 +22,16 @@
     document.querySelectorAll('[data-theme-switch]').forEach(function (sw) {
       var icon = sw.querySelector('.theme-toggle-icon');
       if (icon) icon.className = 'theme-toggle-icon fas ' + iconClass;
-      sw.querySelectorAll('.theme-menu button[data-theme-value]').forEach(function (btn) {
-        var active = btn.getAttribute('data-theme-value') === theme;
-        btn.classList.toggle('active', active);
-        btn.setAttribute('aria-checked', active ? 'true' : 'false');
-      });
+      // 菜单打开时会被 portal 到 body，不再是 sw 的子节点；用 menuOf 取回缓存引用，
+      // 否则切换主题后选中项高亮更新落空（表现为"文字高亮不动"）。
+      var menu = menuOf(sw);
+      if (menu) {
+        menu.querySelectorAll('button[data-theme-value]').forEach(function (btn) {
+          var active = btn.getAttribute('data-theme-value') === theme;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
+      }
     });
   }
 
@@ -41,8 +46,17 @@
     applyTheme(theme);
   }
 
+  function menuOf(sw) {
+    if (sw.__hmThemeMenu && sw.__hmThemeMenu.isConnected) return sw.__hmThemeMenu;
+    var menu = sw.querySelector('.theme-menu');
+    if (menu) sw.__hmThemeMenu = menu;
+    return menu;
+  }
+
   function closeAll() {
     document.querySelectorAll('[data-theme-switch].open').forEach(function (sw) {
+      var menu = menuOf(sw);
+      if (menu && window.HmPopover) window.HmPopover.close(menu, { restore: true });
       sw.classList.remove('open');
       var btn = sw.querySelector('.theme-toggle');
       if (btn) btn.setAttribute('aria-expanded', 'false');
@@ -60,8 +74,16 @@
           var willOpen = !sw.classList.contains('open');
           closeAll();
           if (willOpen) {
+            var menu = menuOf(sw);
             sw.classList.add('open');
             toggle.setAttribute('aria-expanded', 'true');
+            if (menu && window.HmPopover) {
+              window.HmPopover.open(menu, toggle, {
+                openClass: 'is-open',
+                point: window.HmPopover.pointFromEvent(e),
+                obstacles: ['header', '.admin-sidebar']
+              });
+            }
           }
         });
       }

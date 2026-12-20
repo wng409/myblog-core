@@ -12,6 +12,10 @@
   <link rel="preload" href="/HarmonyOS_Sans_Regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/css/site-v5.css">
   <link rel="stylesheet" href="/css/hm-ui.css">
+  <% if (locals.pluginsView && locals.pluginsView.styles) { %>
+    <% locals.pluginsView.styles.forEach(function (href) { %><link rel="stylesheet" href="<%= href %>">
+    <% }) %>
+  <% } %>
   <link rel="icon" href="<%= (locals.settings && locals.settings.site_logo) || '/favicon.svg' %>">
   <%- include('../partials/brand-color') %>
 </head>
@@ -125,6 +129,12 @@
     </div>
   </footer>
 
+  <% if (locals.pluginsView) { %>
+  <script type="application/json" id="plugins-config"><%- JSON.stringify(locals.pluginsView.config || {}).replace(/</g, '\\u003c') %></script>
+  <script src="/js/plugins-runtime.js" defer></script>
+  <% (locals.pluginsView.scripts || []).forEach(function (src) { %><script src="<%= src %>" defer></script>
+  <% }) %>
+  <% } %>
   <script src="/js/main.js"></script>
   <script src="/js/hm-ui.js"></script>
 </body>

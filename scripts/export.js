@@ -29,6 +29,9 @@ const createDOMPurify = require('dompurify');
 const { JSDOM } = require('jsdom');
 const i18n = require('../lib/i18n');
 const { parseTags } = require('../lib/tags');
+const pluginRegistry = require('../lib/plugins/registry');
+const { createShortcodePlugin, stripShortcodes } = require('../lib/plugins/shortcodes');
+const { safeThemeColor, safeCssUrl } = require('../lib/view-safe');
 
 // ============================================================
 // 常量
@@ -55,6 +58,7 @@ const SOCIAL_LABELS = LANG === 'zh'
 let SOCIAL_LINKS = [];                      // 导出期社交链接（已解析为数组）
 
 const md = new MarkdownIt({ html: false, linkify: true });
+md.use(createShortcodePlugin(pluginRegistry.getShortcodeSpecs()));
 const DOMPurify = createDOMPurify(new JSDOM('').window);
 
 // 时间格式化：与 app.js 共用 lib/render.js 的唯一实现
@@ -72,14 +76,14 @@ const dbGet = (db, sql, params = []) =>
 // 生成纯文本摘要（剔除 HTML 标签后截断）
 function makeExcerpt(content) {
   if (!content) return '';
-  const text = String(content).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const text = stripShortcodes(String(content)).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
   return text.length > EXCERPT_LEN ? text.slice(0, EXCERPT_LEN) + '...' : text;
 }
 
 // 列表摘要：与 app.js 的 toExcerpt 保持一致（去 Markdown 标记 / 图片 / 链接 / HTML，压缩空白后截断）
 function toExcerpt(raw, max) {
   const limit = max || 150;
-  const text = String(raw || '')
+  const text = stripShortcodes(String(raw || ''))
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -91,8 +95,8 @@ function toExcerpt(raw, max) {
 }
 
 // 与 app.js 的 renderMarkdownCached 输出保持一致：markdown-it 渲染 + DOMPurify 清洗
-function renderMarkdown(content) {
-  return rewriteInternalLinks(DOMPurify.sanitize(md.render(content || '')));
+function renderMarkdown(content, ctx) {
+  return rewriteInternalLinks(DOMPurify.sanitize(md.render(content || '', { pluginCtx: ctx || {} })));
 }
 
 // 正文内相对链接补全（仅导出后处理，不改模板）：
@@ -115,7 +119,8 @@ async function renderBody(view, data) {
       siteName: CURRENT_SETTINGS.site_title || SITE_NAME,
       settings: Object.assign({}, CURRENT_SETTINGS, { social_links: SOCIAL_LINKS }),
       socialIcons: SOCIAL_ICONS,
-      socialLabels: SOCIAL_LABELS
+      socialLabels: SOCIAL_LABELS,
+      safeThemeColor, safeCssUrl
     }, data)
   );
 }
@@ -134,6 +139,8 @@ async function renderPage(view, data) {
       settings: Object.assign({}, CURRENT_SETTINGS, { social_links: SOCIAL_LINKS }),
       socialIcons: SOCIAL_ICONS,
       socialLabels: SOCIAL_LABELS,
+      safeThemeColor, safeCssUrl,
+      pluginsView: data.pluginsView || null,
       // darkMode 不传：静态站无 session，服务端不输出 dark class，
       // 主题完全交给 head 内 theme-init 同步脚本处理（防闪烁）
       isStatic: true,
@@ -272,10 +279,15 @@ async function main() {
       console.warn(`[跳过] 文章 id=${post.id} 的 slug 非法：${JSON.stringify(slug)}`);
       continue;
     }
+    const pluginCtx = { isStatic: true, isLoggedIn: false, postId: post.id, slug, lang: LANG };
+    const pluginsView = pluginRegistry.getPluginView({
+      scope: 'static', pageType: 'post-detail', postId: post.id, slug, lang: LANG
+    });
     const html = await renderPage('posts/detail.ejs', {
       title: post.title,
+      pluginsView,
       post: Object.assign({}, post, {
-        htmlContent: renderMarkdown(contentMap[post.slug] || ''),
+        htmlContent: renderMarkdown(contentMap[post.slug] || '', pluginCtx),
         tagList: parseTags(post.tags)
       })
     });

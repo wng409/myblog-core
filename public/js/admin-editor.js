@@ -131,6 +131,8 @@ function initEasyMDE() {
     ]
   });
 
+  initPluginPicker(easyMDE);
+
   if (form) {
     form.addEventListener('submit', function (e) {
       if (form.dataset.hmConfirmed === '1') return;
@@ -163,4 +165,121 @@ function initEasyMDE() {
       }
     });
   }
+}
+/**
+ * 插件插入选择器：工具栏单个入口，复用后台 hm-select 下拉组件（admin-ui.js）
+ * 数据来自 #plugin-editor-data（不可执行 JSON）；仅插入短代码文本，不执行任何插件脚本。
+ */
+function initPluginPicker(easyMDE) {
+  var dataEl = document.getElementById('plugin-editor-data');
+  if (!dataEl) return;
+  var items = [];
+  try {
+    var parsed = JSON.parse(dataEl.textContent || '[]');
+    if (Array.isArray(parsed)) items = parsed.filter(function (it) {
+      return it && typeof it.id === 'string' && typeof it.insert === 'string';
+    });
+  } catch (e) {
+    console.warn('[plugin-picker] 数据解析失败', e);
+    return;
+  }
+  if (!items.length) return;
+
+  var toolbar = document.querySelector('.EasyMDEContainer .editor-toolbar') || document.querySelector('.editor-toolbar');
+  if (!toolbar) return;
+
+  var insertLabel = document.body.dataset.msgPluginInsert || 'Insert plugin';
+  var wrapper = document.createElement('div');
+  wrapper.className = 'hm-select-container plugin-insert-picker';
+
+  var select = document.createElement('select');
+  select.id = 'pluginInsertSelect';
+  select.setAttribute('aria-label', insertLabel);
+  var placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = insertLabel;
+  select.appendChild(placeholder);
+  items.forEach(function (it) {
+    var opt = document.createElement('option');
+    opt.value = it.id;
+    opt.textContent = it.label || it.id;
+    select.appendChild(opt);
+  });
+
+  var trigger = document.createElement('div');
+  trigger.className = 'hm-select-trigger';
+  trigger.setAttribute('role', 'button');
+  trigger.tabIndex = 0;
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  trigger.title = insertLabel;
+  var triggerText = document.createElement('span');
+  triggerText.className = 'trigger-text';
+  triggerText.textContent = insertLabel;
+  var triggerIcon = document.createElement('span');
+  triggerIcon.className = 'icon';
+  triggerIcon.textContent = '▼';
+  trigger.appendChild(triggerText);
+  trigger.appendChild(triggerIcon);
+
+  var list = document.createElement('ul');
+  list.className = 'hm-select-options';
+  list.setAttribute('role', 'listbox');
+
+  wrapper.appendChild(select);
+  wrapper.appendChild(trigger);
+  wrapper.appendChild(list);
+  toolbar.appendChild(wrapper);
+
+  if (typeof window.initHarmonySelects === 'function') {
+    window.initHarmonySelects(wrapper.parentNode || document);
+  }
+
+  var lastCursor = null;
+  trigger.addEventListener('mousedown', function () {
+    try { lastCursor = easyMDE.codemirror.getCursor(); } catch (e) { lastCursor = null; }
+  });
+  list.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  trigger.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      trigger.click();
+    }
+  });
+
+  function randomToken() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  function resetPicker() {
+    select.value = '';
+    wrapper.classList.remove('is-open');
+    if (typeof wrapper._hmRender === 'function') wrapper._hmRender();
+    else triggerText.textContent = insertLabel;
+  }
+
+  select.addEventListener('change', function () {
+    var id = select.value;
+    if (!id) return;
+    var item = null;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].id === id) { item = items[i]; break; }
+    }
+    if (!item) { resetPicker(); return; }
+
+    var text = item.insert.replace(/\{\{random\}\}/g, randomToken());
+    var cm = easyMDE.codemirror;
+    try {
+      cm.focus();
+      if (lastCursor) cm.setCursor(lastCursor);
+      var cur = cm.getCursor();
+      var line = cm.getLine(cur.line) || '';
+      var prefix = line.trim() ? '\n' : '';
+      cm.replaceSelection(prefix + text + '\n');
+    } catch (e) {
+      console.warn('[plugin-picker] 插入失败', e);
+    }
+    lastCursor = null;
+    resetPicker();
+    setTimeout(function () { try { cm.focus(); } catch (e) {} }, 0);
+  });
 }

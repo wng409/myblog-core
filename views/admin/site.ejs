@@ -18,7 +18,7 @@
       data-msg-abnormal="<%= t('admin.settings.abnormalResponse') %>">
   <%- include('../partials/admin-shell-start', { active: 'site', csrfToken }) %>
 
-  <% const _color = settings.theme_color || '#e60012'; %>
+  <% const _color = safeThemeColor(settings.theme_color); %>
   <div class="admin-container">
     <div class="admin-header">
       <h1><%= t('admin.nav.site') %></h1>

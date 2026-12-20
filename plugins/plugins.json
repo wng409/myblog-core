@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "enabled": ["callout", "bilibili"],
+  "plugins": {
+    "callout": {
+      "name": "Callout",
+      "version": "1.0.0",
+      "scope": ["static", "dynamic"],
+      "pages": ["post-detail"],
+      "entry": "/plugins/callout/client/index.js",
+      "style": "/plugins/callout/client/style.css",
+      "shortcodes": [{ "name": "callout", "type": "block", "args": ["type", "title"] }],
+      "editor": {
+        "label": "Callout",
+        "icon": "fa-circle-info",
+        "insert": "[[callout type=\"tip\" title=\"\"]]\nContent\n[[/callout]]"
+      }
+    },
+    "bilibili": {
+      "name": "Bilibili",
+      "version": "1.0.0",
+      "scope": ["static", "dynamic"],
+      "pages": ["post-detail"],
+      "entry": "/plugins/bilibili/client/index.js",
+      "style": "/plugins/bilibili/client/style.css",
+      "shortcodes": [{ "name": "bilibili", "type": "embed", "args": ["bvid", "src", "page", "title"] }],
+      "editor": {
+        "label": "Bilibili",
+        "icon": "fa-bilibili",
+        "insert": "[[bilibili bvid=\"\"]]"
+      }
+    }
+  }
+}

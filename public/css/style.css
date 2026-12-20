@@ -1398,8 +1398,17 @@ main pre code {
   gap: 2px;
 }
 
-.theme-switch.open .theme-menu {
+.theme-switch.open .theme-menu,
+.theme-menu.is-open {
   display: flex;
+}
+
+/* 视口感知弹层：位置由 /js/popover-position.js 运行时计算，CSS 只保留外观。
+   严禁 left/top/transform 过渡：坐标由 JS 同步写入，带 transition 会与滚动重算
+   叠加出「追着锚点飘」的拖影与延迟；仅保留极短的淡入，位置一律瞬时到位。 */
+.hm-popover {
+  box-sizing: border-box;
+  transition: opacity .14s ease, visibility .14s ease !important;
 }
 
 .theme-menu button {
