@@ -97,6 +97,87 @@
 - 插件系统：清单驱动 `plugins/plugins.json`，内置内容插件 `callout` 与 `bilibili`，编辑页工具栏可插入短代码，服务端渲染 slot + 同源客户端运行时；投票/评分/匿名点赞刻意不纳入（依赖多用户账号或外部 Worker）
 - 通用 UI 基建：鸿蒙风原生弹窗 / Toast、胶囊分页、统一后台按钮与表单、编辑页返回 / 操作栏骨架、筛选 Tabs、暗色适配（从主站同步，不含私有业务）
 
+## 插件：使用与开发
+
+### 内置插件使用
+
+在文章 Markdown 正文中直接写短代码即可；后台编辑页工具栏也提供「插入插件」下拉：
+
+**提示框（callout）** —— 块级短代码，内部内容按 Markdown 渲染：
+
+```markdown
+[[callout type="tip" title="提示"]]
+支持 **加粗**、列表与链接。
+[[/callout]]
+```
+
+`type` 可选 `tip`（默认）、`info`、`warn`、`danger`；`title` 可省略。
+
+**B 站视频（bilibili）** —— 嵌入短代码：
+
+```markdown
+[[bilibili bvid="BV1xx411c7mD"]]
+[[bilibili bvid="BV1xx411c7mD" page="2" title="演示"]]
+```
+
+`bvid` 必须是合法 BV 号，或改用 `src="https://player.bilibili.com/player.html?..."`（仅接受 HTTPS 的 `player.bilibili.com/player.html`）。服务端只输出安全的占位结构与外链降级；客户端运行时会再次校验 URL 后才创建 iframe。
+
+说明：
+
+- 围栏代码块（```）里的短代码不会解析；语法错误的短代码按普通文本显示。
+- 摘要与 `dist/api/posts.json` 会自动剥离短代码块。
+- 静态导出同样渲染这些 slot，但只在文章详情页注入插件 CSS/JS；`plugins/plugins.json` 不会进入 `dist/`。
+- 启用/停用插件：编辑 `plugins/plugins.json` 的 `enabled` 数组，重启应用；静态站需重新执行 `npm run export`。清单缺失或损坏时按无插件降级（fail-closed），不影响站点运行。
+
+### 开发一个插件
+
+1. 在 `plugins/plugins.json` 中声明插件：
+
+```json
+"demo": {
+  "name": "Demo",
+  "version": "1.0.0",
+  "scope": ["static", "dynamic"],
+  "pages": ["post-detail"],
+  "entry": "/plugins/demo/client/index.js",
+  "style": "/plugins/demo/client/style.css",
+  "shortcodes": [{ "name": "demo", "type": "embed", "args": ["text"] }],
+  "editor": { "label": "Demo", "icon": "fa-star", "insert": "[[demo text=\"\"]]" }
+}
+```
+
+- 插件 id：`[a-z][a-z0-9-]{1,31}`，并加入 `enabled` 数组。
+- `scope`：`static` / `dynamic`；`pages`：`all`、`home`、`post-detail`、`post-list`、`about`。
+- `entry` / `style` 必须位于 `/plugins/<id>/` 下；`api`（可选）仅允许站内 `/api/...` 路径。
+- 短代码 `type`：`block`（需闭合标签）、`embed`（自闭合）、`inline`（行内）。
+
+2. 在 `lib/plugins/shortcodes.js` 增加服务端渲染：实现 `renderDemo(meta, ctx)` 返回 HTML（所有文本/属性用 `escapeHtml` 转义），再在 `renderSlot` 中加 `case 'demo'` 分支。`meta` 结构为 `{ name, attrs, inner, raw }`；`attrs` 只接受双引号 `key="value"` 形式。可用 `ctx.lang` 输出多语言兜底文案，用 `encodeArgs(attrs)` 生成 `data-args`。
+
+3. 在 `public/plugins/demo/client/index.js` 写客户端脚本：
+
+```js
+(function () {
+  'use strict';
+  if (!window.BlogPlugins) return;
+  window.BlogPlugins.register('demo', {
+    mount: function (el, args, ctx) {
+      // el: [data-plugin="demo"] slot；args: 解码后的 data-args；ctx: { isStatic, pageType, postId, slug, isLoggedIn, config }
+      el.setAttribute('data-ready', '1');
+    }
+  });
+})();
+```
+
+脚本在 `plugins-runtime.js` 之后以 `defer` 注入；单个插件抛错不影响其他插件；标记了 `data-static="1"` 的 slot 会被运行时跳过。
+
+4. 在 `public/plugins/demo/client/style.css` 写样式。样式表只会在 `pages` 匹配的页面加载；深色模式用 `html.dark` 与 `@media (prefers-color-scheme: dark) { html:not([data-theme="light"]) ... }`（主题脚本会在 `<html>` 上设置 `class="dark"` / `data-theme`）。
+
+5. 编辑器入口与多语言：`editor.label` / `icon` / `insert` 决定工具栏下拉项；`insert` 中的 `{{random}}` 会替换为随机串。需要本地化标签时，在 `lib/i18n/` 四个语言文件中补充 `plugins.<id>.name` 与 `plugins.<id>.insert`（缺失时回落清单值），并保持四种语言 key 对齐。
+
+6. 安全与边界：所有属性/文本必须转义；不要把短代码原始参数直接拼进 HTML；外链按协议与主机名白名单校验；禁止内联脚本/样式（CSP `script-src 'self'`）；插件 API 仅允许同源 `/api/...`；最终 Markdown HTML 经 DOMPurify 清洗；清单或短代码非法时 fail-closed 按普通文本处理。
+
+7. 验证：先跑 `npm run check`，再新建/编辑含短代码的文章检查动态详情页；执行 `npm run export` 后检查 `dist/posts/<slug>.html` 是否包含 slot，以及注入的 `plugins-config`、`plugins-runtime.js` 和插件 CSS。
+
 ## 技术栈
 
 | 层级 | 技术 |

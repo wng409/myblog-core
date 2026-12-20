@@ -98,6 +98,87 @@ In an era where deploying a blog often requires going to the cloud, buying DDoS 
 - Plugin system: manifest-driven `plugins/plugins.json` with content plugins `callout` and `bilibili`, editor toolbar picker, server-rendered slots + same-origin runtime; vote/rating/anonymous likes are intentionally not bundled (they need multi-user accounts or an external Worker)
 - Shared UI foundation: HarmonyOS-style native dialog / toast, capsule pagination, unified admin buttons and forms, editor back / action-bar skeleton, filter tabs and dark-mode adaptations (synced from the main site without private business logic)
 
+## Plugins: Usage & Development
+
+### Using built-in plugins
+
+Write shortcodes directly in the Markdown body; the editor toolbar also provides an "Insert plugin" picker:
+
+**Callout** — block shortcode, inner content is rendered as Markdown:
+
+```markdown
+[[callout type="tip" title="Tip"]]
+Supports **bold**, lists and links.
+[[/callout]]
+```
+
+`type` accepts `tip` (default), `info`, `warn`, `danger`; `title` is optional.
+
+**Bilibili video** — embed shortcode:
+
+```markdown
+[[bilibili bvid="BV1xx411c7mD"]]
+[[bilibili bvid="BV1xx411c7mD" page="2" title="Demo"]]
+```
+
+`bvid` must be a valid BV id, or pass `src="https://player.bilibili.com/player.html?..."` (only HTTPS `player.bilibili.com/player.html` is accepted). The server renders a safe slot with a fallback link; the client runtime creates the iframe only after re-validating the URL.
+
+Notes:
+
+- Shortcodes inside fenced code blocks are ignored; malformed shortcodes fall back to plain text.
+- Excerpts and `dist/api/posts.json` strip shortcode blocks automatically.
+- Static export renders the same slots and injects plugin CSS/JS only on post detail pages; `plugins/plugins.json` is never copied into `dist/`.
+- Enable/disable plugins by editing the `enabled` array in `plugins/plugins.json`, then restart the app and run `npm run export` again for the static site. A missing or invalid manifest fails closed (no plugins) without breaking the site.
+
+### Developing a plugin
+
+1. Declare the plugin in `plugins/plugins.json`:
+
+```json
+"demo": {
+  "name": "Demo",
+  "version": "1.0.0",
+  "scope": ["static", "dynamic"],
+  "pages": ["post-detail"],
+  "entry": "/plugins/demo/client/index.js",
+  "style": "/plugins/demo/client/style.css",
+  "shortcodes": [{ "name": "demo", "type": "embed", "args": ["text"] }],
+  "editor": { "label": "Demo", "icon": "fa-star", "insert": "[[demo text=\"\"]]" }
+}
+```
+
+- Plugin id: `[a-z][a-z0-9-]{1,31}`; add it to the `enabled` array.
+- `scope`: `static` / `dynamic`; `pages`: `all`, `home`, `post-detail`, `post-list`, `about`.
+- `entry` / `style` must live under `/plugins/<id>/`; `api` (optional) must be a same-origin `/api/...` path.
+- Shortcode `type`: `block` (needs closing tag), `embed` (self-closing), `inline`.
+
+2. Add a server renderer in `lib/plugins/shortcodes.js`: implement `renderDemo(meta, ctx)` returning HTML (escape all text/attributes with `escapeHtml`), then add a `case 'demo'` branch in `renderSlot`. `meta` contains `{ name, attrs, inner, raw }`; `attrs` only supports double-quoted `key="value"` pairs. Use `ctx.lang` for localized fallback text and `encodeArgs(attrs)` for the `data-args` attribute.
+
+3. Add a client script at `public/plugins/demo/client/index.js`:
+
+```js
+(function () {
+  'use strict';
+  if (!window.BlogPlugins) return;
+  window.BlogPlugins.register('demo', {
+    mount: function (el, args, ctx) {
+      // el: [data-plugin="demo"] slot; args: decoded data-args; ctx: { isStatic, pageType, postId, slug, isLoggedIn, config }
+      el.setAttribute('data-ready', '1');
+    }
+  });
+})();
+```
+
+Scripts are injected with `defer` after `plugins-runtime.js`; an exception in one plugin does not break others, and slots marked `data-static="1"` are skipped by the runtime.
+
+4. Add styles at `public/plugins/demo/client/style.css`. The stylesheet is linked only on pages matched by `pages`; support dark mode via `html.dark` and `@media (prefers-color-scheme: dark) { html:not([data-theme="light"]) ... }` (the theme script sets `class="dark"` / `data-theme` on `<html>`).
+
+5. Editor picker and i18n: `editor.label` / `icon` / `insert` create the toolbar item; `{{random}}` in `insert` is replaced with a random token. For localized labels, add `plugins.<id>.name` and `plugins.<id>.insert` to all four files in `lib/i18n/` (manifest values are the fallback); keep the four key sets aligned.
+
+6. Security and limits: escape every attribute/text; never output raw shortcode arguments; validate URLs by protocol and hostname allowlist; no inline scripts/styles (CSP `script-src 'self'`); use same-origin `/api/...` only for plugin APIs; final Markdown HTML passes through DOMPurify; malformed manifests and shortcodes fail closed to plain text.
+
+7. Verify with `npm run check`, then create/edit a post containing the shortcode and check the dynamic detail page; run `npm run export` and inspect `dist/posts/<slug>.html` for the slot plus injected `plugins-config`, `plugins-runtime.js` and plugin CSS.
+
 ## Tech Stack
 
 | Layer | Technology |
