@@ -30,6 +30,7 @@ const { JSDOM } = require('jsdom');
 const i18n = require('../lib/i18n');
 const { parseTags } = require('../lib/tags');
 const pluginRegistry = require('../lib/plugins/registry');
+const users = require('../lib/users');
 const { createShortcodePlugin, stripShortcodes } = require('../lib/plugins/shortcodes');
 const { safeThemeColor, safeCssUrl } = require('../lib/view-safe');
 
@@ -174,8 +175,37 @@ async function main() {
   fs.rmSync(DIST_DIR, { recursive: true, force: true });
   fs.mkdirSync(DIST_DIR, { recursive: true });
   if (fs.existsSync(PUBLIC_DIR)) {
-    fs.cpSync(PUBLIC_DIR, DIST_DIR, { recursive: true });
+    fs.cpSync(PUBLIC_DIR, DIST_DIR, {
+      recursive: true,
+      filter: (src) => {
+        const rel = path.relative(PUBLIC_DIR, src).split(path.sep).join('/');
+        if (rel.split('/').includes('_tmp')) return false;
+        return true;
+      }
+    });
     console.log('[OK] public/ 静态资源已拷贝至 dist/');
+
+    // 清理仅后台使用的脚本 / 样式 / 第三方组件，避免静态站暴露后台结构
+    const scriptsToRemove = [
+      'js/login.js', 'js/easymde.min.js',
+      'js/admin-editor.js', 'js/admin-logs.js', 'js/admin-settings.js',
+      'js/admin-sidebar.js', 'js/admin-site.js', 'js/admin-ui.js'
+    ];
+    scriptsToRemove.forEach(file => {
+      const p = path.join(DIST_DIR, file);
+      if (fs.existsSync(p)) fs.unlinkSync(p);
+    });
+    const jsDir = path.join(DIST_DIR, 'js');
+    if (fs.existsSync(jsDir)) {
+      fs.readdirSync(jsDir).forEach(function (name) {
+        if (/^admin-.*\.js$/i.test(name)) fs.unlinkSync(path.join(jsDir, name));
+      });
+    }
+    ['css/admin.css', 'css/admin-v5.css', 'css/easymde.min.css', 'vendor/tagify.js', 'vendor/tagify.css'].forEach(function (file) {
+      const p = path.join(DIST_DIR, file);
+      if (fs.existsSync(p)) fs.unlinkSync(p);
+    });
+    console.log('[OK] 已清理后台脚本/样式/第三方组件（admin-* / login / easymde / tagify）');
   }
 
   // 2. 读取文章数据（core 为单用户，无 author 联查；LENGTH(content) 供阅读时长；
@@ -205,6 +235,47 @@ async function main() {
     const contents = await dbAll(db, 'SELECT slug, content FROM posts WHERE deleted_at IS NULL');
     contents.forEach(c => { contentMap[c.slug] = c.content; });
   }
+
+  // 按公开白名单清理 dist/uploads：私密/孤立/未引用上传文件不进入静态站
+  const publicAssets = new Set();
+  const addPublic = (url) => {
+    if (typeof url !== 'string') return;
+    const clean = url.split('?')[0].split('#')[0];
+    if (!clean.startsWith('/uploads/') || clean.includes('..')) return;
+    publicAssets.add(clean);
+    if (/\.(mp4|webm|mov)$/i.test(clean)) publicAssets.add(clean.replace(/\.(mp4|webm|mov)$/i, '.poster.jpg'));
+  };
+  posts.forEach(p => addPublic(p.cover_image));
+  Object.values(contentMap).forEach(content => {
+    const m = String(content || '').match(/\/uploads\/[^\s)'"<>]+/g) || [];
+    m.forEach(addPublic);
+  });
+  if (CURRENT_SETTINGS) { addPublic(CURRENT_SETTINGS.about_avatar); addPublic(CURRENT_SETTINGS.site_logo); }
+  (function scanStatic(dir) {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) { scanStatic(full); continue; }
+      if (!/\.(html|css)$/i.test(entry.name)) continue;
+      try {
+        const txt = fs.readFileSync(full, 'utf8');
+        const m = txt.match(/\/uploads\/[^\s)'"<>]+/g) || [];
+        m.forEach(addPublic);
+      } catch (e) { /* ignore */ }
+    }
+  })(DIST_DIR);
+  const uploadsRoot = path.resolve(DIST_DIR, 'uploads');
+  let removedUploads = 0;
+  (function pruneUploads(dir) {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) { pruneUploads(full); continue; }
+      const rel = '/' + path.relative(path.resolve(DIST_DIR), full).split(path.sep).join('/');
+      if (!publicAssets.has(rel)) { try { fs.unlinkSync(full); removedUploads++; } catch (e) {} }
+    }
+  })(uploadsRoot);
+  if (removedUploads > 0) console.log('[OK] 已清理未公开/孤立上传文件 ' + removedUploads + ' 个');
 
   const postsJson = posts.map(p => ({
     slug: p.slug,
@@ -314,6 +385,17 @@ async function main() {
   });
   await writeFileSafe(path.join(DIST_DIR, 'about.html'), aboutHtml);
   console.log('[OK] dist/about.html 已生成');
+
+  // 6.2 静态托管 404 页面（根目录约定）
+  const notFoundHtml = users.errorPage({
+    status: 404,
+    title: i18n.t(LANG, 'error.404.title'),
+    message: i18n.t(LANG, 'error.404.message'),
+    backUrl: '/',
+    lang: LANG
+  });
+  await writeFileSafe(path.join(DIST_DIR, '404.html'), notFoundHtml);
+  console.log('[OK] dist/404.html 已生成');
 
   // 7. 收尾
   db.close();
