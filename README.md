@@ -3,7 +3,7 @@
 > A minimalist blog CMS based on Node.js, Express, and SQLite, ready to use out of the box.
 > It is the only open-sourced component of the private project "Zero-Cost Cyber Fortress".
 
-[![Node.js](https://img.shields.io/badge/Node.js-v22_LTS-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-v24_LTS-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Express](https://img.shields.io/badge/Express-4.x-000000?logo=express&logoColor=white)](https://expressjs.com/)
 [![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![Version](https://img.shields.io/badge/version-v1.2.1-blue.svg)](https://atomgit.com/wng409/myblog-core/releases)
@@ -192,7 +192,7 @@ Scripts are injected with `defer` after `plugins-runtime.js`; an exception in on
 
 | Layer | Technology |
 | --- | --- |
-| Runtime | Node.js v22 LTS |
+| Runtime | Node.js v24 LTS |
 | Backend | Express 4 |
 | Template | EJS + express-ejs-layouts |
 | Database | SQLite3 (WAL Mode) |
@@ -240,7 +240,7 @@ myblog-core/
 
 ## Requirements
 
-- Node.js v22 LTS
+- Node.js v24 LTS
 - npm 10+
 - Build tools (required for `sqlite3` native module): `build-essential`, `python3`
 - `python3-setuptools` (required on Python 3.12+): `distutils` was removed in Python 3.12, so this package is needed to build the `sqlite3` native module

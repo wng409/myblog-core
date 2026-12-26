@@ -3,7 +3,7 @@
 > 一个基于 Node.js + Express + SQLite 的极简博客 CMS，开箱即用。
 > 它同时是私有项目「0 元构建的赛博堡垒」中唯一对外开源的一部分。
 
-[![Node.js](https://img.shields.io/badge/Node.js-v22_LTS-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-v24_LTS-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Express](https://img.shields.io/badge/Express-4.x-000000?logo=express&logoColor=white)](https://expressjs.com/)
 [![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![Version](https://img.shields.io/badge/version-v1.2.1-blue.svg)](https://atomgit.com/wng409/myblog-core/releases)
@@ -191,7 +191,7 @@
 
 | 层级 | 技术 |
 | --- | --- |
-| 运行时 | Node.js v22 LTS |
+| 运行时 | Node.js v24 LTS |
 | 后端 | Express 4 |
 | 模板 | EJS + express-ejs-layouts |
 | 数据库 | SQLite3（WAL 模式） |
@@ -239,7 +239,7 @@ myblog-core/
 
 ## 环境要求
 
-- Node.js v22 LTS
+- Node.js v24 LTS
 - npm 10+
 - 编译工具（安装 `sqlite3` 原生模块时需要）：`build-essential`、`python3`
 - `python3-setuptools`（Python 3.12+ 必需）：Python 3.12 起移除了 `distutils`，缺少该包会导致 `sqlite3` 原生模块编译失败

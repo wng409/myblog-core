@@ -7,7 +7,7 @@
 # ============================================================
 
 # ---------- 1. 依赖安装（含原生模块编译） ----------
-FROM node:22-bookworm-slim AS deps
+FROM node:24-bookworm-slim AS deps
 WORKDIR /app
 
 # sqlite3 为原生扩展，官方镜像无对应预编译包时会回落到源码编译
@@ -20,7 +20,7 @@ RUN npm ci --omit=dev \
  && npm cache clean --force
 
 # ---------- 2. 运行镜像 ----------
-FROM node:22-bookworm-slim AS runtime
+FROM node:24-bookworm-slim AS runtime
 
 ENV NODE_ENV=production \
     PORT=3000 \
