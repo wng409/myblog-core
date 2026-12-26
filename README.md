@@ -1,13 +1,13 @@
-# TechBlog CMS - Open Source Core Component
+# TechBlog CMS - Source-Available Core Component
 
 > A minimalist blog CMS based on Node.js, Express, and SQLite, ready to use out of the box.
-> It is the only open-sourced component of the private project "Zero-Cost Cyber Fortress".
+> It is the only publicly released (source-available) component of the private project "Zero-Cost Cyber Fortress".
 
 [![Node.js](https://img.shields.io/badge/Node.js-v24_LTS-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Express](https://img.shields.io/badge/Express-4.x-000000?logo=express&logoColor=white)](https://expressjs.com/)
 [![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![Version](https://img.shields.io/badge/version-v1.2.1-blue.svg)](https://atomgit.com/wng409/myblog-core/releases)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](./LICENSE)
 
 **Language / 语言:** [English](README.md) | [简体中文](README.zh-CN.md)
 
@@ -16,14 +16,14 @@
 ## Overview and Relationship with the Full Version
 
 - **Upstream Complete Project**: A personal private project (Proprietary), permanently closed-source. It runs on a self-hosted server behind a Cloudflare Tunnel, featuring automated backups, mirror synchronization, alerting and self-healing, status monitoring, multi-user roles, and custom page hosting. It holds real data and private configurations. Architecture whitepaper: https://github.com/wng409/myblog-showcase
-- **This Repository (myblog-core)**: Extracts the independently runnable blog engine from the complete project, free of any privacy-related configurations, and releases it under the **MIT** License.
-- **Summary**: Core is open-source, the Fortress is closed-source.
+- **This Repository (myblog-core)**: Extracts the independently runnable blog engine from the complete project, free of any privacy-related configurations, and releases it under the **[MITNC-1.1 (MIT + No Capture)](./LICENSE)** source-available license (MIT-style permissions for everyone except Excluded Parties; not OSI open source).
+- **Summary**: Core is source-available (MITNC-1.1), the Fortress is closed-source.
 
 > Therefore, this repository is **NOT** the full source code of the complete version, nor does it contain any deployment scripts, secrets, private configurations, or personal data. It is a clean, independently runnable core.
 
 ### Feature Comparison
 
-| Capability | This Repo (core, MIT) | Complete Version (Private, Proprietary) |
+| Capability | This Repo (core, MITNC-1.1) | Complete Version (Private, Proprietary) |
 | --- | :---: | :---: |
 | Frontend display + Article system | Yes | Yes |
 | Plugin shortcodes (callout / Bilibili / YouTube) | Yes | Yes (more plugins) |
@@ -56,7 +56,7 @@ In an era where deploying a blog often requires going to the cloud, buying DDoS 
      |
      v
 [ Self-hosted Node (Intranet) ]
- |-- Node.js + Express + SQLite (WAL Mode)   <- Open-source part in this repo
+ |-- Node.js + Express + SQLite (WAL Mode)   <- Source-available core part in this repo
  |-- EasyMDE (Fully localized)
  |-- Nginx Reverse Proxy
      |
@@ -658,6 +658,12 @@ node -e "const a=Object.keys(require('./lib/i18n/zh.js')),b=Object.keys(require(
 
 ## License
 
-- **This Repository (myblog-core)**: Open-sourced under the [MIT](./LICENSE) License. Free to use, modify, and distribute.
-- **Bundled Third-Party Assets**: See [Bundled Third-Party Assets & Licenses](#bundled-third-party-assets--licenses).
+- **This Repository (myblog-core)**: Licensed under the **[MIT + No Capture License (MITNC-1.1)](./LICENSE)** (`SPDX-License-Identifier: LicenseRef-MITNC-1.1`), based on the official frozen [`v1.1`](https://github.com/the-shop/mitnc/tree/v1.1) text.
+  - **Free for everyone else, including commercial use**: Non-Excluded individuals, teams and companies receive MIT-style permissions to use, copy, modify, merge, publish, distribute, sublicense, and sell the Work.
+  - **Who is excluded ("Excluded Parties")**: Entities (and their Controlled Groups) that train on publicly available third-party works and then either **block or degrade lawful public research while keeping internal models unrestricted** (asymmetric research restriction), or **gate frontier models behind invite-only / VIP partner tiers** without equivalent public access on fair published terms (asymmetric VIP gating) — plus staff, contractors, agents, crawlers, and pipelines acting for them. Safe harbors (open weights, narrow safety guardrails, sanctions/binding law, 90-day non-commercial pre-release windows, etc.) and the **30-day public cure / status-flip** mechanism are defined in [`LICENSE`](./LICENSE).
+  - **Independent AI-assisted development is allowed**: Non-Excluded users may send the Work to any third-party AI service for their own session-scoped inference (Section 2(d)); the AI service gets no right to retain it beyond that scope or use it for training, evaluation, or distillation.
+  - **Source-available, not OSI Open Source**: Excluding specific conduct/parties is incompatible with OSD §5, so this is a **source-available** license; git forges display it as `Other` / custom.
+  - **Notice flow-down & TDM reservation**: Copies and Covered Artifacts must retain the copyright notice, this entire license and the SPDX identifier (Section 1); all text-and-data-mining rights are expressly reserved (including EU DSM Directive 2019/790 Art. 4(3) and equivalent laws worldwide).
+  - **Historical versions**: Versions of this repository published under the MIT License before the MITNC-1.1 switch remain under MIT for copies already obtained; from this change onward, new code is licensed under MITNC-1.1.
+- **Bundled Third-Party Assets**: See [Bundled Third-Party Assets & Licenses](#bundled-third-party-assets--licenses). Third-party components and fonts remain under their original licenses (e.g. HarmonyOS Sans remains free for commercial use under its own font license); the MITNC-1.1 exclusion applies only to this repository's own code.
 - **Upstream Complete Project**: Personal private project (Proprietary), permanently closed-source. This repository does not contain its complete source code, deployment scripts, or private configurations. Unauthorized copying, modification, distribution, or commercial use is strictly prohibited without explicit written permission from the author.

@@ -1,13 +1,13 @@
-# TechBlog CMS - 开源核心组件
+# TechBlog CMS - 核心组件（源码可用）
 
 > 一个基于 Node.js + Express + SQLite 的极简博客 CMS，开箱即用。
-> 它同时是私有项目「0 元构建的赛博堡垒」中唯一对外开源的一部分。
+> 它同时是私有项目「0 元构建的赛博堡垒」中唯一对外公开源码（源码可用许可）的一部分。
 
 [![Node.js](https://img.shields.io/badge/Node.js-v24_LTS-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Express](https://img.shields.io/badge/Express-4.x-000000?logo=express&logoColor=white)](https://expressjs.com/)
 [![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![Version](https://img.shields.io/badge/version-v1.2.1-blue.svg)](https://atomgit.com/wng409/myblog-core/releases)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](./LICENSE)
 
 **Language / 语言:** [English](README.md) | [简体中文](README.zh-CN.md)
 
@@ -16,14 +16,14 @@
 ## 概览与完整版的关系
 
 - **上游完整项目**：个人私有项目（Proprietary），永久闭源。运行在自托管服务器 + Cloudflare Tunnel 之上，包含自动备份、镜像同步、告警自愈、状态监控、多用户权限、自定义页面托管等一整套能力，并承载真实数据与私有配置。架构展示白皮书：https://github.com/wng409/myblog-showcase
-- **本仓库（myblog-core）**：把完整项目中可独立运行、不依赖任何隐私配置的博客内核抽取出来，以 **MIT** 许可开源。
-- **一句话概括**：core 开源，堡垒闭源。
+- **本仓库（myblog-core）**：把完整项目中可独立运行、不依赖任何隐私配置的博客内核抽取出来，以 **[MITNC-1.1（MIT + No Capture）](./LICENSE)** 源码可用许可发布（对普通个人与企业保留 MIT 式使用、修改与商用权限，仅排除符合特定行为的被排除方；非 OSI 定义的开源许可）。
+- **一句话概括**：core 公开源码（MITNC-1.1），堡垒闭源。
 
 > 因此，本仓库不是完整版的全部源码，也不包含任何部署脚本、密钥、私有配置或个人数据。它是一条能独立跑起来的干净内核。
 
 ### 包含 / 不包含对照
 
-| 能力 | 本仓库（core，MIT） | 完整版（私有，Proprietary） |
+| 能力 | 本仓库（core，MITNC-1.1） | 完整版（私有，Proprietary） |
 | --- | :---: | :---: |
 | 前台展示 + 文章系统 | 是 | 是 |
 | 插件短代码（callout / B 站视频 / YouTube） | 是 | 是（更多插件） |
@@ -43,7 +43,7 @@
 
 ## 核心理念
 
-在一个动辄需要上云、买高防、付费 CDN 的时代，这套系统证明了：只要架构足够优雅，零成本也能构筑企业级的个人数字堡垒。完整版运行在一台低配自托管节点上，通过 Cloudflare Tunnel 穿透外网，享受免费的高防与全球加速；按需开机、用完即走，构成物理级别的断网防御。本仓库开源的，正是这套堡垒中最核心、也最不敏感的博客引擎。
+在一个动辄需要上云、买高防、付费 CDN 的时代，这套系统证明了：只要架构足够优雅，零成本也能构筑企业级的个人数字堡垒。完整版运行在一台低配自托管节点上，通过 Cloudflare Tunnel 穿透外网，享受免费的高防与全球加速；按需开机、用完即走，构成物理级别的断网防御。本仓库公开源码的，正是这套堡垒中最核心、也最不敏感的博客引擎。
 
 ## 架构全景概览（完整版）
 
@@ -55,7 +55,7 @@
      |
      v
 [ 自托管节点（内网） ]
- |-- Node.js + Express + SQLite (WAL 模式)   <- 本仓库开源部分
+ |-- Node.js + Express + SQLite (WAL 模式)   <- 本仓库公开源码核心部分
  |-- EasyMDE（全本地化加载）
  |-- Nginx 反代
      |
@@ -657,6 +657,12 @@ node -e "const a=Object.keys(require('./lib/i18n/zh.js')),b=Object.keys(require(
 
 ## 许可与协议
 
-- **本仓库（myblog-core）**：以 [MIT](./LICENSE) 许可开源，可自由使用、修改、分发。
-- **本地化第三方资源**：见[本地化的第三方前端资源与开源许可](#本地化的第三方前端资源与开源许可)。
+- **本仓库（myblog-core）**：采用 **[MIT + No Capture License（MITNC-1.1）](./LICENSE)** 授权（`SPDX-License-Identifier: LicenseRef-MITNC-1.1`），原文基于官方冻结的 [`v1.1`](https://github.com/the-shop/mitnc/tree/v1.1) 版本。
+  - **对普通用户宽松授权（含商用）**：非"被排除方（Excluded Party）"的个人、团队与企业均可自由使用、复制、修改、合并、发布、分发、再许可与**商业销售**本代码，宽松程度与 MIT 一致。
+  - **被排除方范围**：在公开第三方作品上训练模型后，却**对外阻止或实质降级合法科研/模型研究，同时内部模型不受限**（非对称研究限制），或**仅向受邀/VIP 圈层提供前沿模型能力而不按公平公开条款向大众提供**（非对称 VIP 门槛）的主体及其受控集团，以及仅代表其行事的员工、承包商、代理、爬虫与流水线。安全港（开放权重、狭义安全护栏、强制制裁与法律要求、最长 90 天非商业预发布窗口等）及**连续 30 天公开纠正后恢复授权的退出通道**详见 [`LICENSE`](./LICENSE)。
+  - **允许普通用户用 AI 辅助开发**：非排除方可将本代码发送给任何第三方 AI 服务用于自身目的的会话级临时推理（第 2(d) 条）；AI 服务不得因此获得超范围留存或用于训练、评估、蒸馏的权利。
+  - **源码可用，非 OSI 开源**：因包含针对特定行为主体的限制（不满足 OSI 开源定义第 5 条），属于 **source-available（源码可用）** 许可证，代码托管平台会显示为 `Other` / 自定义许可。
+  - **声明传递与 TDM 权利保留**：复制或分发本代码须完整保留版权声明、许可全文与 SPDX 标识（第 1 条）；明确保留全部文本与数据挖掘（TDM）权利（含欧盟《数字单一市场版权指令》2019/790 第 4(3) 条及全球同等法规下的保留权）。
+  - **历史版本说明**：本仓库在切换为 MITNC-1.1 之前已按 MIT 许可公开的历史版本，就已获得的副本而言仍按原 MIT 许可授权；自本次变更起的代码按 MITNC-1.1 授权。
+- **本地化第三方资源**：见[本地化的第三方前端资源与开源许可](#本地化的第三方前端资源与开源许可)。第三方组件与字体仍按其各自原许可证授权（例如 HarmonyOS Sans 字体依其自身协议仍可免费商用）；MITNC-1.1 的排除条款仅约束本仓库自身代码。
 - **上游完整项目**：个人私有项目（Proprietary），永久闭源。本仓库不包含其完整源码、部署脚本与私有配置，未经作者明确书面许可，禁止复制、修改、分发或用于任何商业用途。
