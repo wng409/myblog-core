@@ -1,44 +1,122 @@
+/* 提示框插件：不采用鸿蒙卡片风格，使用横平竖直的直角边框
+   - 直角（border-radius: 0）+ 1px 实线描边 + 左侧 4px 类型色强调条
+   - 类型色只用于边框、强调条与浅色底，正文保持中性文字 */
 .plugin-callout {
-  margin: 18px 0;
-  padding: 14px 18px;
-  border-radius: 10px;
-  border: 1px solid #bfdbfe;
-  border-left: 4px solid #3b82f6;
-  background: #eff6ff;
-  color: #1e3a5f;
+  --callout-accent: var(--success);
+  --callout-soft: var(--success-soft);
+  --callout-border: color-mix(in srgb, var(--success) 22%, transparent);
+  margin: var(--space-20) 0;
+  padding: var(--space-16) var(--space-20);
+  border-radius: 0;
+  border: 1px solid var(--callout-border);
+  border-left: 4px solid var(--callout-accent);
+  background: var(--callout-soft);
+  color: var(--ink-90);
   line-height: 1.7;
 }
+.plugin-callout--info {
+  --callout-accent: var(--info);
+  --callout-soft: var(--info-soft);
+  --callout-border: color-mix(in srgb, var(--info) 22%, transparent);
+}
+.plugin-callout--warn {
+  --callout-accent: var(--warning);
+  --callout-soft: var(--warning-soft);
+  --callout-border: color-mix(in srgb, var(--warning) 24%, transparent);
+}
+.plugin-callout--danger {
+  --callout-accent: var(--danger);
+  --callout-soft: var(--danger-soft);
+  --callout-border: color-mix(in srgb, var(--danger) 24%, transparent);
+}
 .plugin-callout-title {
-  font-weight: 700;
-  margin-bottom: 6px;
-  font-size: 0.98rem;
+  margin: 0 0 var(--space-8);
+  color: var(--ink-90);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
 }
-.plugin-callout-body > :last-child { margin-bottom: 0; }
 .plugin-callout-body > :first-child { margin-top: 0; }
-.plugin-callout--info { border-color: #c7d2fe; border-left-color: #6366f1; background: #eef2ff; color: #312e81; }
-.plugin-callout--warn { border-color: #fde68a; border-left-color: #f59e0b; background: #fffbeb; color: #78350f; }
-.plugin-callout--danger { border-color: #fecaca; border-left-color: #ef4444; background: #fef2f2; color: #7f1d1d; }
-/* 深色模式：主题脚本把 .dark 类挂在 <html> 上（手动深色与跟随系统深色均命中 html.dark）。
-   浅色左侧强调边在深色下保留各类型原色，避免被 border-color 简写覆盖成暗色。 */
-html.dark .plugin-callout {
-  border-color: #1e3a5f;
-  border-left-color: #3b82f6;
-  background: rgba(59, 130, 246, 0.12);
-  color: #cfe3ff;
+.plugin-callout-body > :last-child { margin-bottom: 0; }
+.plugin-callout-body p { color: inherit; }
+.plugin-callout code {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--callout-accent) 12%, transparent);
+  color: var(--ink-90);
 }
-html.dark .plugin-callout--info { border-color: #312e81; border-left-color: #6366f1; background: rgba(99, 102, 241, 0.16); color: #dfe3ff; }
-html.dark .plugin-callout--warn { border-color: #78350f; border-left-color: #f59e0b; background: rgba(245, 158, 11, 0.14); color: #fde8c2; }
-html.dark .plugin-callout--danger { border-color: #7f1d1d; border-left-color: #ef4444; background: rgba(239, 68, 68, 0.14); color: #fecaca; }
+.plugin-callout pre {
+  margin: 16px 0;
+  padding: 12px 14px;
+  border-radius: 0;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line-10);
+}
+.plugin-callout pre code {
+  padding: 0;
+  background: transparent;
+}
 
-/* 无脚本/首帧回退：跟随系统深色且未显式选择浅色时，四类提示框都要有深色样式 */
+/* 深色模式：主题脚本把 .dark 挂在 <html> 上；四类各自重映射局部变量 */
+html.dark .plugin-callout {
+  --callout-accent: var(--success);
+  --callout-soft: var(--success-soft);
+  --callout-border: color-mix(in srgb, var(--success) 28%, transparent);
+}
+html.dark .plugin-callout--info {
+  --callout-accent: var(--info);
+  --callout-soft: var(--info-soft);
+  --callout-border: color-mix(in srgb, var(--info) 28%, transparent);
+}
+html.dark .plugin-callout--warn {
+  --callout-accent: var(--warning);
+  --callout-soft: var(--warning-soft);
+  --callout-border: color-mix(in srgb, var(--warning) 28%, transparent);
+}
+html.dark .plugin-callout--danger {
+  --callout-accent: var(--danger);
+  --callout-soft: var(--danger-soft);
+  --callout-border: color-mix(in srgb, var(--danger) 28%, transparent);
+}
+
+/* 无脚本/首帧回退：系统深色且未显式选择浅色时，四类提示框都给出深色样式 */
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .plugin-callout {
-    border-color: #1e3a5f;
-    border-left-color: #3b82f6;
-    background: rgba(59, 130, 246, 0.12);
-    color: #cfe3ff;
+    --callout-accent: #6fcf7a;
+    --callout-soft: rgba(63, 157, 74, .2);
+    --callout-border: rgba(111, 207, 122, .3);
+    color: rgba(255, 255, 255, .9);
   }
-  html:not([data-theme="light"]) .plugin-callout--info { border-color: #312e81; border-left-color: #6366f1; background: rgba(99, 102, 241, 0.16); color: #dfe3ff; }
-  html:not([data-theme="light"]) .plugin-callout--warn { border-color: #78350f; border-left-color: #f59e0b; background: rgba(245, 158, 11, 0.14); color: #fde8c2; }
-  html:not([data-theme="light"]) .plugin-callout--danger { border-color: #7f1d1d; border-left-color: #ef4444; background: rgba(239, 68, 68, 0.14); color: #fecaca; }
+  html:not([data-theme="light"]) .plugin-callout--info {
+    --callout-accent: #4f8dff;
+    --callout-soft: rgba(79, 141, 255, .18);
+    --callout-border: rgba(79, 141, 255, .32);
+  }
+  html:not([data-theme="light"]) .plugin-callout--warn {
+    --callout-accent: #ffb070;
+    --callout-soft: rgba(237, 111, 33, .18);
+    --callout-border: rgba(255, 176, 112, .3);
+  }
+  html:not([data-theme="light"]) .plugin-callout--danger {
+    --callout-accent: #ff8578;
+    --callout-soft: rgba(232, 64, 38, .18);
+    --callout-border: rgba(255, 133, 120, .3);
+  }
+  html:not([data-theme="light"]) .plugin-callout p,
+  html:not([data-theme="light"]) .plugin-callout-title,
+  html:not([data-theme="light"]) .plugin-callout-body,
+  html:not([data-theme="light"]) .plugin-callout code {
+    color: rgba(255, 255, 255, .9);
+  }
+  html:not([data-theme="light"]) .plugin-callout pre {
+    background: #1e1e1e;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .1);
+  }
+}
+
+@media (max-width: 768px) {
+  .plugin-callout {
+    margin: var(--space-16) 0;
+    padding: var(--space-12) var(--space-16);
+  }
 }

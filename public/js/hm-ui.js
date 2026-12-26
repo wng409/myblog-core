@@ -38,20 +38,20 @@
   var LANG = (document.body && document.body.dataset.lang) || 'zh';
   var DICT = {
     zh: {
-      tip: '提示', ok: '确定', confirmExec: '确认执行', cancel: '取消',
+      tip: '提示', ok: '确认', confirmExec: '确认', cancel: '取消',
       dangerTitle: '危险操作', cautionTitle: '请确认',
       gotIt: '我知道了', fine: '好的', err: '错误',
       leaveTitle: '离开本站', leaveDesc: '您即将离开本站，前往以下外部网站：',
-      stay: '留在此页', proceed: '继续前往',
+      stay: '取消', proceed: '前往',
       opFailed: '操作未完成', opDone: '操作成功',
       disclaimer: '请注意，外部网站的安全性和隐私政策与本博客无关。'
     },
     en: {
-      tip: 'Notice', ok: 'OK', confirmExec: 'Confirm', cancel: 'Cancel',
+      tip: 'Notice', ok: 'Confirm', confirmExec: 'Confirm', cancel: 'Cancel',
       dangerTitle: 'Dangerous action', cautionTitle: 'Please confirm',
       gotIt: 'Got it', fine: 'Done', err: 'Error',
       leaveTitle: 'Leaving this site', leaveDesc: 'You are about to leave this site and visit:',
-      stay: 'Stay on this page', proceed: 'Continue',
+      stay: 'Cancel', proceed: 'Continue',
       opFailed: 'Action not completed', opDone: 'Action completed',
       disclaimer: 'Please note: the security and privacy practices of external websites are unrelated to this blog.'
     }
@@ -201,6 +201,18 @@
   // ---------- actions 归一化 ----------
   // 兼容旧调用：hideCancel / confirmText / cancelText / isDanger / reverseButtons
   // tone 只决定默认按钮颜色，不再决定图标
+  // 双按钮文案支持自定义：默认「取消 / 确认」；中文模式下自动保证两个按钮字数一致
+  // （优先保持两个字；主动作为 4 字且未指定取消文案时补「取消操作」）
+  function pairLabels(okText, cancelText) {
+    var zhMode = LANG !== 'en';
+    var ok = (okText == null || okText === '') ? tr('ok') : String(okText);
+    var cancel = (cancelText == null || cancelText === '')
+      ? ((zhMode && ok.length > 2) ? '取消操作' : tr('cancel'))
+      : String(cancelText);
+    if (zhMode && ok.length !== cancel.length) return { okText: tr('ok'), cancelText: tr('cancel') };
+    return { okText: ok, cancelText: cancel };
+  }
+
   function normalizeActions(options) {
     var defaultType = options.tone || 'primary';
     if (Array.isArray(options.actions) && options.actions.length) {
@@ -217,12 +229,13 @@
     var danger = !!options.isDanger;
     // 高危默认反转：左「确认（红）」右「取消」，让用户的手指/光标停不下来时落在安全出口
     var reverse = options.reverseButtons === true || danger;
+    var pair = pairLabels(options.confirmText, options.cancelText);
     var list = [];
     if (!options.hideCancel) {
-      list.push({ text: options.cancelText || tr('cancel'), value: false, type: 'cancel' });
+      list.push({ text: pair.cancelText, value: false, type: 'cancel' });
     }
     list.push({
-      text: options.confirmText || (danger ? tr('confirmExec') : tr('ok')),
+      text: pair.okText,
       value: true,
       type: options.okType || (danger ? 'danger' : defaultType)
     });
@@ -568,9 +581,10 @@
     var danger = type === 'danger';
     var reverse = opts.reverseButtons === true || danger;
 
+    var pair = pairLabels(opts.okText || (danger ? tr('confirmExec') : tr('ok')), opts.cancelText);
     var actions = [
-      { text: opts.cancelText || tr('cancel'), value: false, type: 'cancel' },
-      { text: opts.okText || (danger ? tr('confirmExec') : tr('ok')), value: true, type: type }
+      { text: pair.cancelText, value: false, type: 'cancel' },
+      { text: pair.okText, value: true, type: type }
     ];
     if (reverse) actions.reverse();
 
@@ -610,9 +624,12 @@
 
     var title = el.getAttribute('data-confirm-title') ||
       (type === 'danger' ? tr('dangerTitle') : (type === 'caution' ? tr('cautionTitle') : tr('tip')));
-    var okText = el.getAttribute('data-confirm-ok') ||
-      (type === 'danger' ? tr('confirmExec') : tr('ok'));
-    var cancelText = el.getAttribute('data-confirm-cancel') || tr('cancel');
+    var pair = pairLabels(
+      el.getAttribute('data-confirm-ok') || (type === 'danger' ? tr('confirmExec') : tr('ok')),
+      el.getAttribute('data-confirm-cancel')
+    );
+    var okText = pair.okText;
+    var cancelText = pair.cancelText;
 
     // 危险操作反转按钮：左「确认（红）」右「取消」。
     // 配合 pickFocusTarget（聚焦最后一个按钮），Enter 默认落在取消上。

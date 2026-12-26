@@ -62,7 +62,7 @@
       <% } %>
 
       <!-- B. 最新文章 -->
-      <section class="home-card" id="latest">
+      <section class="home-card home-feed-card" id="latest">
         <div class="home-card-head">
           <h2><%= t('home.latest.title') %></h2>
           <a class="home-more" href="<%= _postsUrl %>"><%= t('home.readAll') %> <i class="fas fa-chevron-right"></i></a>
@@ -74,9 +74,7 @@
               <a class="post-item" href="<%= _postHref(post.slug) %>">
                 <div class="post-item-body">
                   <h3 class="post-item-title"><%= post.title %></h3>
-                  <% if (post.excerpt) { %>
-                    <p class="post-item-desc"><%= post.excerpt %></p>
-                  <% } %>
+                  <p class="post-item-desc"><%= post.excerpt || t("home.excerptFallback") %></p>
                   <div class="post-item-meta">
                     <span><i class="far fa-calendar"></i><%= fmtTime(post.created_at).slice(0, 10) %></span>
                     <% var _tags = _postTags(post); %>
@@ -105,7 +103,7 @@
 
       <!-- C. 推荐文章 -->
       <% if (featuredPosts && featuredPosts.length > 0) { %>
-        <section class="home-card" id="featured">
+        <section class="home-card home-feed-card" id="featured">
           <div class="home-card-head">
             <h2><%= t('home.featured.title') %></h2>
             <a class="home-more" href="<%= _postsUrl %>"><%= t('home.readAll') %> <i class="fas fa-chevron-right"></i></a>
@@ -116,9 +114,7 @@
               <a class="post-item" href="<%= _postHref(post.slug) %>">
                 <div class="post-item-body">
                   <h3 class="post-item-title"><%= post.title %></h3>
-                  <% if (post.excerpt) { %>
-                    <p class="post-item-desc"><%= post.excerpt %></p>
-                  <% } %>
+                  <p class="post-item-desc"><%= post.excerpt || t("home.excerptFallback") %></p>
                   <div class="post-item-meta">
                     <span><i class="far fa-calendar"></i><%= fmtTime(post.created_at).slice(0, 10) %></span>
                     <% var _tags = _postTags(post); %>

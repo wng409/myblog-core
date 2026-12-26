@@ -3061,3 +3061,321 @@ input[type="color"] {
   z-index: 130;
 }
 .plugin-insert-picker .hm-select-options li[data-value=""] { display: none; }
+
+/* ============================================================
+   UI 同步层（2026-12-26 移植自主站通用 UI，不含私有/个性化功能）
+   1) 后台圆角令牌（大卡 20 / 移动 16 / 输入 12 / 按钮 20）
+   2) 日志筛选弹窗圆角与纵向表单
+   3) 编辑器移动端回车 / 滚动护栏
+   4) 浅主题色描边按钮 / Demo 按钮尺寸 / 小号按钮
+   5) 文章列表卡片（20px 圆角 / 16px 18px 内边距 / hover 浮起）
+   ============================================================ */
+:root {
+  --admin-radius-card: 20px;
+  --admin-radius-input: 12px;
+  --admin-radius-btn: 20px;
+}
+
+/* ---------- 编辑器移动端回车 / 滚动护栏 ---------- */
+.admin-container .EasyMDEContainer .CodeMirror textarea,
+.admin-container .EasyMDEContainer .CodeMirror textarea:focus {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+@media (max-width: 768px) {
+  .ed-page .EasyMDEContainer .CodeMirror {
+    font-size: 16px;
+    line-height: 1.65;
+    min-height: 260px;
+    height: 300px;
+  }
+  .ed-page .EasyMDEContainer .CodeMirror-scroll {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .ed-page .EasyMDEContainer .CodeMirror-lines {
+    padding-bottom: 32px;
+  }
+}
+
+/* ---------- 日志高级筛选弹窗：PC 四角 24px / 移动端上圆下平 ---------- */
+@media (min-width: 769px) {
+  .sheet {
+    border-radius: var(--r-modal, 24px);
+    padding: 20px 24px 24px;
+  }
+}
+@media (max-width: 768px) {
+  .sheet {
+    border-radius: 24px 24px 0 0;
+  }
+}
+#logFilterPanel .log-filter {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 0;
+  padding: 4px 0 0;
+  background: transparent;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+}
+#logFilterPanel .log-filter label {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--admin-text-secondary);
+}
+#logFilterPanel .log-filter select,
+#logFilterPanel .log-filter input {
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 0;
+  padding: 10px 12px;
+  font-size: 14px;
+  border: 0 !important;
+  border-radius: var(--r-input);
+  background: var(--surface-alt);
+  color: var(--admin-text-primary);
+  box-sizing: border-box;
+}
+#logFilterPanel .log-filter-actions {
+  margin-left: 0;
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+}
+#logFilterPanel .log-filter-actions .btn {
+  flex: 0 0 auto;
+  position: relative;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 18px !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+  border-radius: 20px !important;
+  box-shadow: var(--shadow-btn);
+  transition: all .3s var(--ease) !important;
+}
+
+/* ---------- 文章管理列表卡片 ---------- */
+.admin-card-list { gap: 10px; }
+.admin-container .admin-item {
+  border-radius: var(--admin-radius-card);
+  padding: 16px 18px;
+  gap: 16px;
+  background: var(--card-bg);
+  box-shadow: none;
+  transition: box-shadow 0.18s, background-color 0.2s;
+}
+.admin-container .admin-item:hover { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); }
+@media (max-width: 768px) {
+  .admin-container .admin-item { border-radius: 16px; }
+}
+
+/* ---------- 浅主题色描边按钮 ---------- */
+.btn.btn-theme-outline {
+  background: transparent !important;
+  color: var(--primary) !important;
+  border: 2px solid color-mix(in srgb, var(--primary) 34%, transparent) !important;
+  border-radius: var(--r-btn) !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+  transition: background-color .3s var(--ease), border-color .3s var(--ease), color .3s var(--ease), transform .12s var(--ease) !important;
+}
+.btn.btn-theme-outline:hover {
+  background: color-mix(in srgb, var(--primary) 8%, transparent) !important;
+  border-color: color-mix(in srgb, var(--primary) 68%, transparent) !important;
+  color: var(--primary) !important;
+  opacity: 1 !important;
+}
+.btn.btn-theme-outline:active {
+  background: color-mix(in srgb, var(--primary) 14%, transparent) !important;
+  border-color: var(--primary) !important;
+  transform: scale(.97) !important;
+}
+.btn.btn-theme-outline:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent);
+  outline-offset: 2px;
+}
+.dark .btn.btn-theme-outline {
+  background: transparent !important;
+  color: color-mix(in srgb, var(--primary) 82%, #fff) !important;
+  border-color: color-mix(in srgb, var(--primary) 46%, transparent) !important;
+}
+.dark .btn.btn-theme-outline:hover {
+  background: color-mix(in srgb, var(--primary) 18%, transparent) !important;
+  border-color: color-mix(in srgb, var(--primary) 75%, transparent) !important;
+}
+
+/* ---------- 按钮尺寸全站对齐 hmui.html .demo-btn（基础 40px / 小号 32px） ---------- */
+.btn,
+.btn-primary,
+.btn-submit,
+.btn-secondary,
+.btn-outline,
+.btn-danger,
+.btn-theme-outline,
+.ed-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  min-width: 0 !important;
+  padding: 0 18px !important;
+  font-family: inherit !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+  border-radius: var(--r-btn) !important;
+  box-shadow: var(--shadow-btn) !important;
+  transition: all .3s var(--ease) !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+/* 主按钮：主题色填充 */
+.btn,
+.btn-primary,
+.btn-submit,
+.ed-btn-primary {
+  background: var(--primary) !important;
+  color: #fff !important;
+  border: 0 !important;
+}
+.btn:hover,
+.btn-primary:hover,
+.btn-submit:hover,
+.ed-btn-primary:hover {
+  background: var(--brand-hover) !important;
+  color: #fff !important;
+  opacity: 1 !important;
+}
+.btn:active,
+.btn-primary:active,
+.btn-submit:active,
+.ed-btn-primary:active {
+  background: color-mix(in srgb, var(--primary) 80%, #000) !important;
+  color: #fff !important;
+  transform: none !important;
+}
+
+/* 危险按钮 */
+.btn.btn-danger,
+.btn-danger {
+  background: var(--danger) !important;
+  color: #fff !important;
+  border: 0 !important;
+}
+.btn.btn-danger:hover,
+.btn-danger:hover {
+  background: color-mix(in srgb, var(--danger) 86%, #000) !important;
+  color: #fff !important;
+  opacity: 1 !important;
+}
+.btn.btn-danger:active,
+.btn-danger:active {
+  background: color-mix(in srgb, var(--danger) 80%, #000) !important;
+  color: #fff !important;
+  transform: none !important;
+}
+
+/* 次按钮：Demo 灰色填充 .btn-grey-fill */
+.btn-secondary,
+.btn-outline,
+.ed-btn-cancel {
+  background-color: rgba(0, 0, 0, .05) !important;
+  color: rgba(0, 0, 0, .9) !important;
+  border: 0 !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.btn-secondary:hover,
+.btn-outline:hover,
+.ed-btn-cancel:hover {
+  background-color: rgba(0, 0, 0, .1) !important;
+  color: rgba(0, 0, 0, .9) !important;
+  opacity: 1 !important;
+}
+.btn-secondary:active,
+.btn-outline:active,
+.ed-btn-cancel:active {
+  background-color: rgba(0, 0, 0, .15) !important;
+  color: rgba(0, 0, 0, .9) !important;
+  transform: none !important;
+}
+.dark .btn-secondary,
+.dark .btn-outline,
+.dark .ed-btn-cancel {
+  background-color: rgba(255, 255, 255, .2) !important;
+  color: #fff !important;
+}
+.dark .btn-secondary:hover,
+.dark .btn-outline:hover,
+.dark .ed-btn-cancel:hover {
+  background-color: rgba(255, 255, 255, .25) !important;
+  color: #fff !important;
+}
+.dark .btn-secondary:active,
+.dark .btn-outline:active,
+.dark .ed-btn-cancel:active {
+  background-color: rgba(255, 255, 255, .3) !important;
+  color: #fff !important;
+}
+
+/* 小号按钮（32px） */
+.btn.btn-sm,
+.action-btn.restore,
+.action-btn.purge,
+.action-btn.edit,
+.action-btn.toggle,
+.action-btn.delete {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  min-width: 80px !important;
+  padding: 0 16px !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  border-radius: var(--r-btn) !important;
+  box-shadow: var(--shadow-btn) !important;
+  transition: all .3s var(--ease) !important;
+  box-sizing: border-box !important;
+}
+.action-btn.restore:hover,
+.action-btn.purge:hover,
+.action-btn.edit:hover,
+.action-btn.toggle:hover,
+.action-btn.delete:hover {
+  opacity: 1 !important;
+  filter: brightness(.92);
+}
+.action-btn.restore:active,
+.action-btn.purge:active,
+.action-btn.edit:active,
+.action-btn.toggle:active,
+.action-btn.delete:active {
+  transform: none !important;
+  filter: brightness(.84);
+}

@@ -1,9 +1,11 @@
+/* 视频嵌入插件：容器沿用「文章分享」控件圆角（28px / 移动 20px、无描边环），
+   降级按钮对齐分享按钮形制但使用站点主题色（--primary）。 */
 .plugin-bilibili {
   position: relative;
   width: 100%;
-  margin: 20px 0;
+  margin: var(--space-24) 0;
   aspect-ratio: 16 / 9;
-  border-radius: 12px;
+  border-radius: var(--r-card);
   overflow: hidden;
   background: #000;
 }
@@ -14,15 +16,56 @@
   height: 100%;
   border: 0;
 }
-.plugin-bilibili-fallback {
+.plugin-bilibili .plugin-bilibili-fallback {
   position: absolute;
-  inset: 0;
-  display: flex;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+  max-width: calc(100% - 32px);
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r-btn);
+  background: var(--primary);
   color: #fff;
-  font-size: 0.95rem;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
   text-decoration: none;
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+  white-space: nowrap;
+  transition: background-color .3s var(--ease), transform .12s ease;
+}
+.plugin-bilibili .plugin-bilibili-fallback:hover {
+  background: var(--brand-hover);
+  color: #fff;
+  text-decoration: none;
+}
+.plugin-bilibili .plugin-bilibili-fallback:active {
+  transform: translate(-50%, -50%) scale(.97);
+}
+.plugin-bilibili .plugin-bilibili-fallback:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 .plugin-bilibili.is-mounted { background: #000; }
+
+@media (max-width: 720px) {
+  .plugin-bilibili {
+    margin: var(--space-20) 0;
+    border-radius: 20px;
+  }
+  .plugin-bilibili .plugin-bilibili-fallback {
+    height: 40px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plugin-bilibili .plugin-bilibili-fallback { transition: none; }
+  .plugin-bilibili .plugin-bilibili-fallback:active { transform: translate(-50%, -50%); }
+}

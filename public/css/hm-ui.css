@@ -552,3 +552,55 @@ html.dark #hm-modal-dialog::backdrop,
   z-index: 9999;
   pointer-events: none;
 }
+/* ============================================================
+   UI 同步层（2026-12-26）：Alert 按钮严格对齐 hmui Demo
+   flex 等宽 / 44px 高 / 取消 5% 浅灰底 + 鸿蒙蓝字 / 主按钮固定鸿蒙蓝 / 无焦点描边环
+   ============================================================ */
+#hm-modal-dialog .hm-modal-actions .hm-btn {
+  flex: 1;
+  height: 44px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 500;
+  font-family: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform .15s ease, filter .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+#hm-modal-dialog .hm-modal-actions .hm-btn:active { transform: scale(.97); }
+#hm-modal-dialog .hm-modal-actions .hm-btn:focus,
+#hm-modal-dialog .hm-modal-actions .hm-btn:focus-visible { outline: none; }
+
+#hm-modal-dialog .hm-btn-cancel {
+  background: rgba(0, 0, 0, .05);
+  color: var(--hm-blue, #0a59f7);
+}
+#hm-modal-dialog .hm-btn-cancel:hover {
+  background: rgba(0, 0, 0, .09);
+  color: var(--hm-blue, #0a59f7);
+}
+html.dark #hm-modal-dialog .hm-btn-cancel,
+.dark #hm-modal-dialog .hm-btn-cancel {
+  background: rgba(255, 255, 255, .1);
+  color: color-mix(in srgb, var(--hm-blue, #0a59f7) 66%, #fff);
+}
+html.dark #hm-modal-dialog .hm-btn-cancel:hover,
+.dark #hm-modal-dialog .hm-btn-cancel:hover {
+  background: rgba(255, 255, 255, .16);
+}
+
+#hm-modal-dialog .hm-btn-primary,
+#hm-modal-dialog .hm-btn-external {
+  background: var(--hm-blue, #0a59f7);
+  color: #fff;
+}
+#hm-modal-dialog .hm-btn-primary:hover,
+#hm-modal-dialog .hm-btn-external:hover {
+  background: #0848d6;
+  opacity: 1;
+}

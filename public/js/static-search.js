@@ -176,9 +176,16 @@
     var slug = String(post.slug || '');
     var href = '/posts/' + encodeURIComponent(slug) + '.html';
     var cover = coverMap[slug] || '';
+    // 与 views/posts/list.ejs 保持一致：无封面时不渲染封面容器，正文占满卡片
     var coverHtml = cover
-      ? '<div class="post-card-cover"><img src="' + esc(cover) + '" alt="" loading="lazy"></div>'
-      : '<div class="post-card-cover"><div class="post-card-placeholder"><i class="fas fa-file-alt"></i></div></div>';
+      ? '<div class="post-card-cover"><img src="' + esc(cover) + '" alt="' + esc(post.title) + '" loading="lazy"></div>'
+      : '';
+
+    var excerpt = String(post.content_excerpt || '').trim();
+    // 有封面同样渲染摘要：PC 两者都显示，移动端由 .post-card.has-cover 隐藏摘要
+    var excerptHtml = excerpt
+      ? '<p class="post-card-excerpt">' + esc(excerpt) + '</p>'
+      : '';
 
     var tagHtml = '';
     var tags = String(post.tags || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean).slice(0, 3);
@@ -186,10 +193,11 @@
       tagHtml += '<span class="post-card-tag">' + esc(t) + '</span>';
     });
 
-    return '<a href="' + esc(href) + '" class="post-card">' +
+    return '<a href="' + esc(href) + '" class="post-card' + (cover ? ' has-cover' : '') + '">' +
       coverHtml +
       '<div class="post-card-body">' +
         '<h2 class="post-card-title">' + esc(post.title) + '</h2>' +
+        excerptHtml +
         '<div class="post-card-meta">' +
           '<div class="post-card-meta-left">' +
             '<time class="post-card-date">' + esc(fmtDate(post.created_at)) + '</time>' +

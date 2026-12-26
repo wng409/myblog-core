@@ -545,6 +545,18 @@ node -e "const a=Object.keys(require('./lib/i18n/zh.js')),b=Object.keys(require(
 
 ### Unreleased — 2026-12-12
 
+**UI / UX sync from the full version (2026-12-26)**
+
+- Synced general-purpose UI/UX and bug fixes only; private/personalized full-version features remain excluded (private posts & intranet space, comments, moments, multi-user roles, status monitor, share poster / license / author display name / default signature, custom pages, backup / Cloudflare config, personal data).
+- Design tokens & cards: added 28/20/12 radius tokens and unified cards (28px desktop / 20px mobile, soft shadow, no border); elliptical corner radii for homepage feed cards, posts main card & sidebar, search box and tag chips; homepage article feed is now a single white card with full-bleed hover rows and inset dividers.
+- Posts page: PC (≥901px) uses a single white card list with row dividers, right-side 220px cover thumbnails and 3-line excerpts; mobile (≤900px) restores fixed 350px cards (200px cover, excerpt hidden when a cover exists, 8-line excerpt otherwise, pill tags).
+- Article detail: removed card / code / image / table / back-button outlines; mobile (≤768px) reading flow is flat white with 24px side padding, compact metadata, 3px theme blockquote bar, horizontally scrollable code blocks and tables; a duplicated first heading matching the title is stripped at render time.
+- Buttons: aligned to the hmui demo (40px base / 32px small, 14px / 700, 20px radius, Demo shadow and easing); secondary buttons use 5% grey fill, theme-outline buttons for trash / back / orphan cleanup; alert buttons are equal-width 44px pills (cancel: 5% grey + HarmonyOS blue text; primary: fixed HarmonyOS blue); confirm dialogs default to symmetric Cancel / Confirm labels with automatic character-count pairing.
+- Admin: logs advanced-filter modal uses 24px corners on PC and a bottom sheet on mobile, with vertically stacked form fields; article list cards use 20px radius, 16px 18px padding and hover elevation; mobile editor keeps the textarea input pipeline with an Enter / IME guard (no swallowed newlines, no accidental submit) and 16px CodeMirror text.
+- Lists & excerpts: `toExcerpt` strips shortcode tags but keeps readable inner text (callout content etc.) and cleans truncated Markdown fragments; list SQL reads 2000 chars; homepage always renders an excerpt (i18n fallback) and static search cards match the server-rendered list (cover / excerpt / `has-cover`).
+- Positioning & plugins: mobile popovers ignore touch points and choose left/right of the anchor with viewport clamping and ResizeObserver recalculation; video plugin containers follow the article share widget shape (28px/20px radius, no outline, 16:9), with fallback buttons using the site theme colour (`--primary`); the callout plugin is intentionally not HarmonyOS-styled and uses square right-angle borders (0 radius + 1px solid border + 4px left accent bar).
+- i18n: added `home.excerptFallback`; all four languages aligned at 396 keys.
+
 **Plugin system + UI / security sync (2026-12-20)**
 
 - Added a manifest-driven shortcode plugin framework (`plugins/plugins.json`, `lib/plugins/registry.js`, `lib/plugins/shortcodes.js`) and bundled content plugins `callout`, `bilibili` and `youtube`; same-origin runtime `public/js/plugins-runtime.js` mounts slots on the client, and the editor toolbar gets an insert-plugin picker.

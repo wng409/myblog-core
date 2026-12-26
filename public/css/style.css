@@ -1727,3 +1727,54 @@ main pre code {
   border-color: var(--brand-color) !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-color) 15%, transparent) !important;
 }
+
+/* ============================================================
+   UI 同步层（2026-12-26 移植自主站通用 UI，不含私有/个性化功能）
+   设计令牌：圆角 28/20/12、按钮 20、弹窗 24；间距与缓动统一真源
+   ============================================================ */
+:root {
+  --surface: var(--card-bg);
+  --ink-90: var(--text-strong);
+  --ink-60: var(--text-muted);
+  --ink-30: var(--text-faint);
+  --line-10: var(--border);
+  --brand-hover: color-mix(in srgb, var(--primary) 86%, #000);
+  --brand-soft: color-mix(in srgb, var(--primary) 10%, transparent);
+  --success: var(--c-success);
+  --success-soft: color-mix(in srgb, var(--c-success) 12%, transparent);
+  --info: var(--c-info);
+  --info-soft: color-mix(in srgb, var(--c-info) 10%, transparent);
+  --warning: var(--c-warning);
+  --warning-soft: color-mix(in srgb, var(--c-warning) 12%, transparent);
+  --danger: #e84026;
+  --danger-soft: color-mix(in srgb, var(--danger) 10%, transparent);
+  --hm-blue: #0a59f7;
+
+  --r-card: 28px;
+  --r-card-sm: 12px;
+  --r-input: 12px;
+  --r-thumb: 12px;
+  --r-btn: 20px;
+  --r-modal: 24px;
+
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-64: 64px;
+
+  --shadow-btn: 0 2px 0 rgba(0, 0, 0, .015);
+  --shadow-feed-card: 0 2px 12px rgba(0, 0, 0, .03);
+  --ease: cubic-bezier(.645, .045, .355, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-out: cubic-bezier(.4, 0, 1, 1);
+}
+.dark {
+  --shadow-feed-card: 0 2px 12px rgba(0, 0, 0, .28);
+  --shadow-btn: 0 2px 0 rgba(0, 0, 0, .18);
+}

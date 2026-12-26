@@ -85,17 +85,129 @@ function initTagify() {
   });
 }
 
+/**
+ * 判断是否为移动端编辑环境（UA + 粗指针触摸设备）
+ */
+function isMobileEditorEnv() {
+  var uaMobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  var coarse = typeof window !== 'undefined' && typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches;
+  return !!(uaMobile || coarse);
+}
+
+function isEditorEnterEvent(e) {
+  return !!e && (e.key === 'Enter' || e.code === 'Enter' || e.keyCode === 13);
+}
+
+/**
+ * 编辑器回车与移动端键盘护栏（仅作用于 EasyMDE 内部，不影响表单其他字段）：
+ * 1) 在 .CodeMirror 容器「冒泡阶段」监听 Enter：CodeMirror 在输入节点的 target 阶段先处理换行，
+ *    这里只 stopPropagation，阻止外层/全局 keydown、keypress、keyup 把回车当成提交或快捷键。
+ * 2) 绝不调用 preventDefault / return false，也绝不拦截 composition、beforeinput、input：
+ *    中文输入法组合期间的 Enter（keyCode 229 / isComposing）原样交给 IME 选词，非组合期 Enter 原样换行。
+ * 3) 显式设置 enterkeyhint="enter"，避免手机软键盘把回车显示成「完成/前往」而触发提交动作。
+ */
+function initEditorEnterGuard(easyMDE, textarea, opts) {
+  opts = opts || {};
+  var cm = easyMDE && easyMDE.codemirror;
+  if (!cm || typeof cm.getWrapperElement !== 'function') return null;
+
+  var wrapper = cm.getWrapperElement();
+  var inputField = typeof cm.getInputField === 'function' ? cm.getInputField() : null;
+  if (inputField && inputField.setAttribute) inputField.setAttribute('enterkeyhint', 'enter');
+  if (textarea && textarea.setAttribute) textarea.setAttribute('enterkeyhint', 'enter');
+
+  var composing = false;
+
+  function stopOuterEnter(e) {
+    if (!isEditorEnterEvent(e)) return;
+    // 冒泡阶段调用：CodeMirror 自身的 keydown/keypress 处理器已经先执行过
+    e.stopPropagation();
+  }
+  wrapper.addEventListener('keydown', stopOuterEnter, false);
+  wrapper.addEventListener('keypress', stopOuterEnter, false);
+  wrapper.addEventListener('keyup', stopOuterEnter, false);
+
+  // 只被动记录合成状态，不阻止、不改写任何输入法事件
+  wrapper.addEventListener('compositionstart', function () { composing = true; }, false);
+  wrapper.addEventListener('compositionend', function () { composing = false; }, false);
+
+  // 移动端软键盘弹起只压缩 visualViewport（Android resizes-visual），
+  // 不清值、不 blur/refocus、不重置光标，只在光标被键盘或底部保存栏遮挡时最小幅度滚入可视区。
+  if (opts.isMobile && !opts.locked && typeof window !== 'undefined' && window.visualViewport) {
+    var vv = window.visualViewport;
+    var pendingFrame = null;
+
+    var keepCursorVisible = function () {
+      pendingFrame = null;
+      if (composing) return;
+      if (typeof cm.hasFocus === 'function' && !cm.hasFocus()) return;
+      if (typeof cm.getOption === 'function' && cm.getOption('fullScreen')) return;
+      if (wrapper.classList && wrapper.classList.contains('CodeMirror-fullscreen')) return;
+      if (typeof cm.cursorCoords !== 'function' || typeof cm.scrollIntoView !== 'function') return;
+
+      var coords;
+      try { coords = cm.cursorCoords(true, 'window'); } catch (err) { return; }
+      if (!coords) return;
+
+      var topEdge = vv.offsetTop + 16;
+      var bottomEdge = vv.offsetTop + vv.height - 24;
+      var actions = document.querySelector('.ed-actions');
+      if (actions && typeof actions.getBoundingClientRect === 'function') {
+        var ar = actions.getBoundingClientRect();
+        if (ar.top > topEdge + 80 && ar.top < bottomEdge + 80) {
+          bottomEdge = Math.min(bottomEdge, ar.top - 8);
+        }
+      }
+
+      if (coords.bottom > bottomEdge || coords.top < topEdge) {
+        try { cm.scrollIntoView(cm.getCursor(), 32); } catch (err) {}
+        var wr = wrapper.getBoundingClientRect();
+        var delta = 0;
+        if (wr.top < topEdge) delta = Math.max(-120, wr.top - topEdge);
+        else if (coords.bottom > bottomEdge) delta = Math.min(120, coords.bottom - bottomEdge);
+        if (delta && typeof window.scrollBy === 'function') {
+          try { window.scrollBy({ top: delta, left: 0, behavior: 'instant' }); }
+          catch (err) { window.scrollBy(0, delta); }
+        }
+      }
+    };
+
+    vv.addEventListener('resize', function () {
+      if (composing) return;
+      if (typeof cm.hasFocus === 'function' && !cm.hasFocus()) return;
+      if (pendingFrame !== null) return;
+      if (typeof window.requestAnimationFrame === 'function') {
+        pendingFrame = window.requestAnimationFrame(keepCursorVisible);
+      } else {
+        pendingFrame = setTimeout(keepCursorVisible, 60);
+      }
+    }, { passive: true });
+  }
+
+  return {
+    wrapper: wrapper,
+    isComposing: function () { return composing; }
+  };
+}
+
 function initEasyMDE() {
   const textarea = document.getElementById('markdown-editor');
   if (!textarea || typeof EasyMDE === 'undefined') return;
 
   const form = textarea.closest('form');
+  const isMobileEditor = isMobileEditorEnv();
 
   const easyMDE = new EasyMDE({
     element: textarea,
+    // EasyMDE 默认在移动端改用 contenteditable，CM5 该模式对 <pre> 行内 <br>/IME 组合的 DOM 解析会丢换行；
+    // 显式统一为 textarea 输入管线（桌面原本就是 textarea，桌面行为不变）。
+    inputStyle: 'textarea',
+    forceSync: true,                  // 内容变更即时同步回隐藏 textarea
     spellChecker: false,
     autoDownloadFontAwesome: false,
-    autoFocus: true,
+    // EasyMDE 只识别小写 autofocus；显式保持 false：移动端进页面不弹软键盘、不触发 visualViewport 滚动跳变
+    autofocus: false,
     toolbar: [
       'bold', 'italic', 'heading', '|',
       'quote', 'code', 'unordered-list', 'ordered-list', '|',
@@ -131,6 +243,7 @@ function initEasyMDE() {
     ]
   });
 
+  initEditorEnterGuard(easyMDE, textarea, { isMobile: isMobileEditor });
   initPluginPicker(easyMDE);
 
   if (form) {

@@ -25,7 +25,7 @@
     <% if (posts && posts.length > 0) { %>
       <div class="posts-grid">
         <% posts.forEach(post => { %>
-          <a href="<%= locals.isStatic ? '/posts/'+encodeURIComponent(post.slug)+'.html' : '/posts/'+encodeURIComponent(post.slug) %>" class="post-card">
+          <a href="<%= locals.isStatic ? '/posts/'+encodeURIComponent(post.slug)+'.html' : '/posts/'+encodeURIComponent(post.slug) %>" class="post-card<%= post.cover_image ? ' has-cover' : '' %>">
             <%# 无封面时不渲染封面容器，正文占满卡片 %>
             <% if (post.cover_image) { %>
               <div class="post-card-cover">
@@ -34,7 +34,8 @@
             <% } %>
             <div class="post-card-body">
               <h2 class="post-card-title"><%= post.title %></h2>
-              <% if (!post.cover_image && post.excerpt) { %>
+              <%# 有封面也渲染摘要：PC 封面+摘要同时显示；移动端由 .post-card.has-cover 隐藏摘要 %>
+              <% if (post.excerpt) { %>
                 <p class="post-card-excerpt"><%= post.excerpt %></p>
               <% } %>
               <div class="post-card-meta">

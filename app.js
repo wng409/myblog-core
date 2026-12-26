@@ -8,7 +8,7 @@ const multer = require('multer');
 const MarkdownIt = require('markdown-it');
 const md = new MarkdownIt({ html: false, linkify: true });
 const pluginRegistry = require('./lib/plugins/registry');
-const { createShortcodePlugin, stripShortcodes } = require('./lib/plugins/shortcodes');
+const { createShortcodePlugin } = require('./lib/plugins/shortcodes');
 const { safeThemeColor, safeCssUrl } = require('./lib/view-safe');
 md.use(createShortcodePlugin(pluginRegistry.getShortcodeSpecs()));
 const expressLayouts = require('express-ejs-layouts');
@@ -67,20 +67,6 @@ function renderMarkdownCached(content, updated_at, slug, ctx) {
   }
   mdCache.set(cacheKey, html);
   return html;
-}
-
-// 列表/首页摘要：去掉 Markdown 标记与 HTML 标签，压缩空白后截断（默认 150 字）
-function toExcerpt(raw, max) {
-  const limit = max || 150;
-  const text = stripShortcodes(String(raw || ''))
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/[#>*_`~]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return text.length > limit ? text.slice(0, limit) + '…' : text;
 }
 
 const app = express();
@@ -479,8 +465,8 @@ app.use(expressLayouts);
 app.set('layout', 'layouts/layout');
 app.locals.siteName = process.env.SITE_NAME || 'MyBlog';
 
-// ========== 时间格式化（实现见 lib/render.js，与 SSG 共用） ==========
-const { fmtTime } = require('./lib/render');
+// ========== 时间格式化 / 摘要（实现见 lib/render.js，与 SSG 共用） ==========
+const { fmtTime, toExcerpt } = require('./lib/render');
 app.locals.fmtTime = fmtTime;
 
 // ========== 登录限流 ==========
@@ -828,16 +814,22 @@ app.get('/', (req, res) => {
     const featuredIds = setting ? parseIdArray(setting.featured_post_ids) : [];
     const bannerItems = setting ? parseObjectArray(setting.banner_images) : [];
 
+    const homeFields = POST_LIST_FIELDS + ', substr(content, 1, 2000) AS excerpt';
     const placeholders = featuredIds.map(() => '?').join(',');
     const sql = featuredIds.length > 0
-      ? `SELECT ${POST_LIST_FIELDS} FROM posts WHERE id IN (${placeholders}) AND deleted_at IS NULL ORDER BY created_at DESC`
-      : `SELECT ${POST_LIST_FIELDS} FROM posts WHERE 1=0`;
+      ? `SELECT ${homeFields} FROM posts WHERE id IN (${placeholders}) AND deleted_at IS NULL ORDER BY created_at DESC`
+      : `SELECT ${homeFields} FROM posts WHERE 1=0`;
 
     db.all(sql, featuredIds, (err, featuredPosts) => {
       if (err) featuredPosts = [];
-      db.all(`SELECT ${POST_LIST_FIELDS} FROM posts WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 10`, (err, latestPosts) => {
+      db.all(`SELECT ${homeFields} FROM posts WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 10`, (err, latestPosts) => {
         if (err) latestPosts = [];
-        latestPosts.forEach(p => { p.tagList = parseTags(p.tags); });
+        [featuredPosts, latestPosts].forEach(list => {
+          (list || []).forEach(p => {
+            p.tagList = parseTags(p.tags);
+            p.excerpt = toExcerpt(p.excerpt, 150);
+          });
+        });
 
         const finish = (bannerPosts) => {
 db.get('SELECT COUNT(*) AS total FROM posts WHERE deleted_at IS NULL', (err2, statRow) => {
@@ -922,9 +914,9 @@ app.get('/posts', (req, res) => {
     if (err) return res.status(500).send(users.errorPage({ status: 500, title: i18n.t(currentLang, 'error.500.title'), message: i18n.t(currentLang, 'error.500.message'), lang: currentLang }));
     const totalPages = Math.max(1, Math.ceil((row ? row.total : 0) / limit));
 
-    // 2) 查当前页数据（LENGTH(content) 供阅读时长；substr 取前 400 字生成摘要，避免整篇正文）
+    // 2) 查当前页数据（LENGTH(content) 供阅读时长；substr 取前 2000 字生成摘要，避免整篇正文）
     const sql = `SELECT p.id, p.title, p.slug, p.tags, p.cover_image, p.created_at, p.updated_at,
-                        LENGTH(p.content) AS content_len, substr(p.content, 1, 400) AS excerpt
+                        LENGTH(p.content) AS content_len, substr(p.content, 1, 2000) AS excerpt
                  FROM posts p${whereSql}
                  ORDER BY p.created_at ${sort === 'asc' ? 'ASC' : 'DESC'} LIMIT ? OFFSET ?`;
     db.all(sql, [...params, limit, offset], (err, posts) => {

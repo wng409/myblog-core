@@ -31,7 +31,7 @@ const i18n = require('../lib/i18n');
 const { parseTags } = require('../lib/tags');
 const pluginRegistry = require('../lib/plugins/registry');
 const users = require('../lib/users');
-const { createShortcodePlugin, stripShortcodes } = require('../lib/plugins/shortcodes');
+const { createShortcodePlugin } = require('../lib/plugins/shortcodes');
 const { safeThemeColor, safeCssUrl } = require('../lib/view-safe');
 
 // ============================================================
@@ -62,8 +62,8 @@ const md = new MarkdownIt({ html: false, linkify: true });
 md.use(createShortcodePlugin(pluginRegistry.getShortcodeSpecs()));
 const DOMPurify = createDOMPurify(new JSDOM('').window);
 
-// 时间格式化：与 app.js 共用 lib/render.js 的唯一实现
-const { fmtTime } = require('../lib/render');
+// 时间格式化 / 摘要：与 app.js 共用 lib/render.js 的唯一实现
+const { fmtTime, toExcerpt } = require('../lib/render');
 
 // ============================================================
 // 工具函数
@@ -73,27 +73,6 @@ const dbAll = (db, sql, params = []) =>
 
 const dbGet = (db, sql, params = []) =>
   new Promise((resolve, reject) => db.get(sql, params, (e, r) => (e ? reject(e) : resolve(r))));
-
-// 生成纯文本摘要（剔除 HTML 标签后截断）
-function makeExcerpt(content) {
-  if (!content) return '';
-  const text = stripShortcodes(String(content)).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-  return text.length > EXCERPT_LEN ? text.slice(0, EXCERPT_LEN) + '...' : text;
-}
-
-// 列表摘要：与 app.js 的 toExcerpt 保持一致（去 Markdown 标记 / 图片 / 链接 / HTML，压缩空白后截断）
-function toExcerpt(raw, max) {
-  const limit = max || 150;
-  const text = stripShortcodes(String(raw || ''))
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/[#>*_`~]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return text.length > limit ? text.slice(0, limit) + '…' : text;
-}
 
 // 与 app.js 的 renderMarkdownCached 输出保持一致：markdown-it 渲染 + DOMPurify 清洗
 function renderMarkdown(content, ctx) {
@@ -209,20 +188,21 @@ async function main() {
   }
 
   // 2. 读取文章数据（core 为单用户，无 author 联查；LENGTH(content) 供阅读时长；
-  //    substr 取前 400 字生成列表摘要，避免整篇正文进入内存）
+  //    substr 取前 2000 字生成列表摘要，避免整篇正文进入内存）
   const posts = await dbAll(db, `
     SELECT id, title, slug, tags, cover_image, bilibili_embed,
            created_at, updated_at, LENGTH(content) AS content_len,
-           substr(content, 1, 400) AS excerpt
+           substr(content, 1, 2000) AS excerpt
     FROM posts
     WHERE deleted_at IS NULL
     ORDER BY created_at DESC`);
 
-  // 统一清洗为纯文本摘要（150 字）。仅列表页使用：
-  // 首页卡片为「左文右图」布局，不展示摘要，故把 excerpt 从 posts 上摘掉，
-  // 避免首页模板的 post-item-desc 分支被意外点亮。
+  // 统一清洗为纯文本摘要（150 字）。首页最新/推荐与列表页共用。
   const listExcerpts = {};
-  posts.forEach(p => { listExcerpts[p.id] = toExcerpt(p.excerpt, 150); delete p.excerpt; });
+  posts.forEach(p => {
+    listExcerpts[p.id] = toExcerpt(p.excerpt, 150);
+    p.excerpt = listExcerpts[p.id];
+  });
 
   // 2.1 站点个性化设置（标题/副标题/主题色/关于我/页脚），注入模板
   CURRENT_SETTINGS = (await dbGet(db, 'SELECT site_title, site_subtitle, theme_color, about_bio, about_github, about_email, about_name, about_title, about_text, about_tech, about_history, social_links, footer_text, footer_subtitle, site_logo, about_avatar FROM settings WHERE id = 1')) || {};
@@ -282,7 +262,7 @@ async function main() {
     title: p.title,
     tags: p.tags || '',
     created_at: p.created_at,
-    content_excerpt: makeExcerpt(contentMap[p.slug] || '')
+    content_excerpt: toExcerpt(contentMap[p.slug] || '', EXCERPT_LEN)
   }));
   await writeFileSafe(
     path.join(DIST_DIR, 'api', 'posts.json'),

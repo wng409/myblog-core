@@ -16,7 +16,7 @@
     <div class="admin-header">
       <h1><%= t('posts.trash.title') %></h1>
       <div class="header-actions">
-        <a href="/admin" class="btn btn-secondary"><%= t('posts.trash.backToPosts') %></a>
+        <a href="/admin" class="btn btn-secondary btn-theme-outline"><i class="fas fa-arrow-left" aria-hidden="true"></i> <%= t('posts.trash.backToPosts') %></a>
       </div>
     </div>
 
@@ -78,7 +78,7 @@
         <form method="POST" action="/admin/posts/trash/clean-orphans"
               data-confirm="<%= t('posts.trash.confirmCleanOrphans') %>">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <button type="submit" class="btn btn-secondary"><%= t('posts.trash.cleanOrphans') %></button>
+          <button type="submit" class="btn btn-secondary btn-theme-outline"><%= t('posts.trash.cleanOrphans') %></button>
         </form>
         <% if (posts && posts.length > 0) { %>
           <form method="POST" action="/admin/posts/trash/empty"

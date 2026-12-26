@@ -95,7 +95,7 @@
 
         <div class="ed-group">
           <label class="ed-label" for="markdown-editor"><%= t('posts.editor.content') %></label>
-          <textarea name="content" id="markdown-editor"><%= post ? post.content : '' %></textarea>
+          <textarea name="content" id="markdown-editor" enterkeyhint="enter"><%= post ? post.content : '' %></textarea>
         </div>
 
         <script id="tag-data" type="application/json">
