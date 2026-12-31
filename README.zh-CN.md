@@ -6,7 +6,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-v24_LTS-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Express](https://img.shields.io/badge/Express-4.x-000000?logo=express&logoColor=white)](https://expressjs.com/)
 [![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![Version](https://img.shields.io/badge/version-v1.2.1-blue.svg)](https://atomgit.com/wng409/myblog-core/releases)
+[![Version](https://img.shields.io/badge/version-v1.2.2-blue.svg)](https://atomgit.com/wng409/myblog-core/releases)
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](./LICENSE)
 
 **Language / 语言:** [English](README.md) | [简体中文](README.zh-CN.md)
@@ -542,7 +542,7 @@ node -e "const a=Object.keys(require('./lib/i18n/zh.js')),b=Object.keys(require(
 
 ## 更新记录
 
-### 未发布 — 2026-12-12
+### v1.2.2 — 2026-12-31
 
 **UI / UX 同步（自完整版，2026-12-26）**
 
@@ -592,6 +592,14 @@ node -e "const a=Object.keys(require('./lib/i18n/zh.js')),b=Object.keys(require(
 - 编辑页 body 注入 `data-msg-*`，标题 / 正文校验与图片上传提示走 i18n；首页轮播按钮 aria-label 走 `home.carousel.slideN` 插值；社交平台名（知乎 / 微信）按站点语言显示「知乎 / Zhihu」「微信 / WeChat」。
 - 上传类型 / 内容校验错误改走 i18n，并以 `err.code` 标记替代中文文案匹配；错误页缺词兜底修正为 `t(lang, key, fallback)` 形式（此前 `||` 写法因缺词返回 key 永不生效）。
 - 语言文件新增 14 个 key、移除 48 个无引用死 key，四种语言（zh / en / classical / mars）全部对齐 388 个 key（当前 395），切换语言不再回退中文。
+
+**安全同步（与主站 myblog 对齐，2026-12-31）**
+
+- 请求体加固：`express.json` / `express.urlencoded` 关闭 `inflate`（修复 body-parser 压缩体尾部字节崩溃 CVE-2026-111181）；依赖升级 `body-parser` 1.20.9、`proxy-addr` 2.0.8、`dompurify` 3.5.3、`multer` 2.5.0、`markdown-it` 14.5.0（`linkify-it` 5.0.5）。
+- 登录防 CSRF：`GET/POST /admin/login` 均挂载 CSRF 校验，登录表单新增 `_csrf` 隐藏域（移除原「登录页不挂载」的已知取舍）。
+- `lib/view-safe.js` 的 `safeCssUrl` 拒绝协议相对 URL（`//host`、`/\host`），与写入端 `sanitizeUrl` 同口径。
+- 密码哈希升级：新哈希使用 scrypt 强参数（`N=65536, r=8, p=1, maxmem=128MB`，`v2:` 前缀）；旧格式哈希兼容校验，登录成功后自动升级为 v2（不改 `pwd_tag`，不影响其它会话）；密码策略本身不变（≥10 位且包含两类字符）。
+- 删除图片优化：删除文章 / 清空回收站改为一次引用快照 + 异步 `unlink`（不再逐图多次全表扫描、不阻塞事件循环）。
 
 ### v1.2.1 — 2026-12-05
 

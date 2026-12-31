@@ -244,36 +244,25 @@ function extractRefs(cover, content) {
   return refs;
 }
 
-function isImageReferencedByOthers(ref, excludeId, callback) {
-  db.get(
-    `SELECT COUNT(*) AS c FROM posts
-     WHERE id != ? AND (cover_image = ? OR content LIKE ?)`,
-    [excludeId, ref, `%${ref}%`],
-    (err, row) => {
-      if (err) return callback(true);
-      if (row && row.c > 0) return callback(true);
+// 统一收口：一次引用快照代替逐图多次全表扫描；文件删除改为异步 unlink，不阻塞事件循环。
+// 调用点均在写库之后（文章已更新 / 已物理删除），旧引用不会残留在快照中。
+function removeUnreferencedImages(candidates, req) {
+  if (!candidates.length) return;
+  collectReferencedImages((refs) => {
+    candidates.forEach((ref) => {
+      if (refs.has(ref)) return;
+      const full = path.resolve(PUBLIC_DIR, '.' + ref);
+      fs.promises.unlink(full).then(() => {
+        if (req) logAction(req, 'delete_image', ref);
+      }).catch(() => { /* 文件已不存在或删除失败，忽略 */ });
+    });
+  });
+}
 
-      // 站点设置里的 Banner / Logo / 头像同样是「正在展示」的图，不能删
-      db.get(
-        `SELECT banner_images, site_logo, about_avatar FROM settings WHERE id = 1`,
-        (e2, s) => {
-          if (e2 || !s) return callback(false);
-          const refs = new Set();
-          if (typeof s.site_logo === 'string' && s.site_logo) refs.add(s.site_logo);
-          if (typeof s.about_avatar === 'string' && s.about_avatar) refs.add(s.about_avatar);
-          try {
-            const arr = JSON.parse(s.banner_images || '[]');
-            if (Array.isArray(arr)) {
-              arr.forEach((item) => {
-                if (typeof item === 'string') refs.add(item);
-                else if (item && typeof item.image === 'string') refs.add(item.image);
-              });
-            }
-          } catch (e) { /* 旧数据损坏时忽略 */ }
-          callback(refs.has(ref));
-        }
-      );
-    }
+function removableRefs(refs) {
+  return [...refs].filter(ref =>
+    ref.startsWith('/uploads/') && !ref.includes('..') &&
+    path.resolve(PUBLIC_DIR, '.' + ref).startsWith(UPLOADS_DIR + path.sep)
   );
 }
 
@@ -281,23 +270,18 @@ function deleteRemovedImages(oldPost, newCover, newContent, req) {
   if (!oldPost) return;
   const oldRefs = extractRefs(oldPost.cover_image, oldPost.content);
   const newRefs = extractRefs(newCover, newContent);
-  const removed = [...oldRefs].filter(r => !newRefs.has(r));
+  removeUnreferencedImages(removableRefs([...oldRefs].filter(r => !newRefs.has(r))), req);
+}
 
-  removed.forEach(ref => {
-    if (!ref.startsWith('/uploads/')) return;
-    if (ref.includes('..')) return;
-    const full = path.resolve(PUBLIC_DIR, '.' + ref);
-    if (!full.startsWith(UPLOADS_DIR + path.sep)) return;
-    isImageReferencedByOthers(ref, oldPost.id, (used) => {
-      if (used) return;
-      try {
-        if (fs.existsSync(full)) {
-          fs.unlinkSync(full);
-          if (req) logAction(req, 'delete_image', ref);
-        }
-      } catch (e) {}
-    });
+// 清空回收站：所有待删文章已从库中移除，合并候选后只做一次引用快照
+function deleteRemovedImagesBatch(oldPosts, req) {
+  const list = Array.isArray(oldPosts) ? oldPosts : [oldPosts];
+  const all = new Set();
+  list.forEach((p) => {
+    if (!p) return;
+    extractRefs(p.cover_image, p.content).forEach(r => all.add(r));
   });
+  removeUnreferencedImages(removableRefs(all), req);
 }
 
 function collectReferencedImages(callback) {
@@ -452,8 +436,10 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: '2mb' }));
-app.use(express.urlencoded({ extended: true, limit: '5mb' }));
+// inflate: false —— 禁止解压请求体：修复 body-parser 压缩体尾部字节导致进程崩溃的漏洞
+// （CVE-2026-111181，与主站 myblog 同步）；HTTP 层不接收 gzip 编码的 JSON / 表单体。
+app.use(express.json({ limit: '2mb', inflate: false }));
+app.use(express.urlencoded({ extended: true, limit: '5mb', inflate: false }));
 app.use((req, res, next) => {
   if (req.path.startsWith('/_tmp/')) return res.status(404).end();
   next();
@@ -491,11 +477,11 @@ const loginLimiter = rateLimit({
 });
 
 // ========== CSRF ==========
-// token 存在 req.session.csrfToken；登录页不挂载（登录 CSRF 的已知取舍）。
+// token 存在 req.session.csrfToken；登录页同样挂载校验（防 Login CSRF，与主站 myblog 对齐）。
 // 取 token 顺序：header → body → 仅 multipart 读 query。
 // multipart 的 body 要等 multer 解析，而 CSRF 必须排在 multer 之前（防未授权文件落盘），
 // 因此只有 multipart 表单可以把 token 放在 action 的 query 上。
-const { csrfSynchronisedProtection } = csrfSync({
+const { csrfSynchronisedProtection, generateToken } = csrfSync({
   size: 32,
   getTokenFromRequest: (req) => {
     const header = req.headers['x-csrf-token'] || req.headers['csrf-token'];
@@ -986,10 +972,10 @@ app.get('/about', (req, res) => {
 // ============================================================
 app.get('/admin/login', (req, res) => {
   if (req.session.user) return res.redirect('/admin');
-  res.render('admin/login', { layout: false, error: null, csrfToken: null });
+  res.render('admin/login', { layout: false, error: null, csrfToken: generateToken(req) });
 });
 
-app.post('/admin/login', loginLimiter, (req, res) => {
+app.post('/admin/login', loginLimiter, csrfProtection, (req, res) => {
   const { username, password } = req.body;
   const clientIp = req.ip || req.socket.remoteAddress;
   const clientUA = req.headers['user-agent'] || '';
@@ -1004,7 +990,7 @@ app.post('/admin/login', loginLimiter, (req, res) => {
       userAgent: clientUA
     });
     res.status(401).render('admin/login', {
-      layout: false, error: msg || i18n.t(currentLang, 'auth.invalid'), csrfToken: null
+      layout: false, error: msg || i18n.t(currentLang, 'auth.invalid'), csrfToken: generateToken(req)
     });
   };
 
@@ -1020,6 +1006,13 @@ app.post('/admin/login', loginLimiter, (req, res) => {
     }
     if (!user.is_active) return fail(i18n.t(currentLang, 'auth.disabled'));
     if (!users.verifyPassword(password, user.password_hash)) return fail(i18n.t(currentLang, 'auth.invalid'));
+
+    // 旧格式 scrypt 哈希在登录成功后异步升级为 v2（不动 pwd_tag，不阻塞本次登录）
+    if (users.needsPasswordRehash(user.password_hash)) {
+      users.rehashPassword(db, user.id, password, (err) => {
+        if (err) console.error('[users] scrypt v2 重哈希失败:', err.message);
+      });
+    }
 
     req.session.regenerate((regenErr) => {
       if (regenErr) { console.error('Session regenerate error:', regenErr); return res.status(500).send(i18n.t(currentLang, 'auth.failed')); }
@@ -1392,7 +1385,7 @@ app.post('/admin/posts/trash/empty', authAndCsrf, (req, res) => {
       }
       invalidateAllTagsCache();
       logAction(req, 'empty_trash', `posts`);
-      posts.forEach(p => deleteRemovedImages(p, '', '', req));
+      deleteRemovedImagesBatch(posts, req);
       res.redirect('/admin/posts/trash?msg=' + encodeURIComponent(i18n.t(currentLang, 'posts.trash.msg.emptied')));
     });
   });

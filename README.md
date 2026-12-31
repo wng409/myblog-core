@@ -6,7 +6,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-v24_LTS-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Express](https://img.shields.io/badge/Express-4.x-000000?logo=express&logoColor=white)](https://expressjs.com/)
 [![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![Version](https://img.shields.io/badge/version-v1.2.1-blue.svg)](https://atomgit.com/wng409/myblog-core/releases)
+[![Version](https://img.shields.io/badge/version-v1.2.2-blue.svg)](https://atomgit.com/wng409/myblog-core/releases)
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](./LICENSE)
 
 **Language / 语言:** [English](README.md) | [简体中文](README.zh-CN.md)
@@ -543,7 +543,7 @@ node -e "const a=Object.keys(require('./lib/i18n/zh.js')),b=Object.keys(require(
 
 ## Changelog
 
-### Unreleased — 2026-12-12
+### v1.2.2 — 2026-12-31
 
 **UI / UX sync from the full version (2026-12-26)**
 
@@ -593,6 +593,14 @@ node -e "const a=Object.keys(require('./lib/i18n/zh.js')),b=Object.keys(require(
 - The editor page body injects `data-msg-*` so title/body validation and image-upload errors go through i18n; the home carousel buttons use interpolated `home.carousel.slideN` aria-labels; social platform names now render per site language (知乎 / Zhihu, 微信 / WeChat).
 - Upload type/content validation errors are localised and matched via an `err.code` marker instead of Chinese message matching; the error-page missing-key fallback is fixed to the `t(lang, key, fallback)` form (the previous `||` pattern never triggered because `t()` returns the key itself on a miss).
 - Added 14 keys and removed 48 unreferenced ones; all four languages (zh / en / classical / mars) were aligned at 388 keys (now 395), so switching languages no longer falls back to Chinese.
+
+**Security sync (aligned with the main myblog site, 2026-12-31)**
+
+- Request-body hardening: `express.json` / `express.urlencoded` now set `inflate: false` (fixes the body-parser compressed-body trailing-byte crash, CVE-2026-111181). Dependencies updated: `body-parser` 1.20.9, `proxy-addr` 2.0.8, `dompurify` 3.5.3, `multer` 2.5.0, `markdown-it` 14.5.0 (`linkify-it` 5.0.5).
+- Login CSRF protection: `GET/POST /admin/login` now mount CSRF validation and the login form carries a hidden `_csrf` field (the previous "login page is exempt" trade-off is removed).
+- `safeCssUrl` in `lib/view-safe.js` rejects protocol-relative URLs (`//host`, `/\host`), matching the write-side `sanitizeUrl`.
+- Password hashing upgrade: new hashes use hardened scrypt parameters (`N=65536, r=8, p=1, maxmem=128MB`, `v2:` prefix); legacy hashes still verify and are upgraded to v2 automatically on successful login (without touching `pwd_tag`, so other sessions stay valid). The password policy itself is unchanged (≥10 characters with two character classes).
+- Image deletion optimisation: post deletion / emptying the trash now takes a single reference snapshot and unlinks asynchronously (no more per-image full-table scans, no event-loop blocking).
 
 ### v1.2.1 — 2026-12-05
 
